@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Explore your Recorder backup: spending trends, unusual months, regular expenses, questions in plain words. Runs in your browser; your data is never uploaded.">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lab">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Recorder Lab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">Overview</h1>
+  <div class="header-tools">
+    <select id="currency" aria-label="Currency" hidden></select>
+    <button type="button" id="dataButton" class="icon-button" aria-label="Your data">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section id="welcome" class="welcome" hidden>
+    <h2>Explore your Recorder data</h2>
+    <p>Open the JSON backup from Recorder (<b>Settings › Backup &amp; data › Export JSON backup</b>), or try made-up sample data first.</p>
+    <div class="actions">
+      <label class="button primary">Open backup<input type="file" accept="application/json,.json" class="file-input" hidden></label>
+      <button type="button" class="button" data-action="sample">Try sample data</button>
+    </div>
+    <p class="fine">Everything runs in this browser. Your backup is never uploaded: not to GitHub, not to any AI, not anywhere.</p>
+  </section>
+
+  <section data-page="overview" hidden>
+    <p class="banner" id="sampleBanner" hidden>Showing made-up sample data. <button type="button" class="link" data-action="data">Open your backup</button></p>
+    <div class="tiles" id="forecast"></div>
+    <h2>Spending by month</h2>
+    <div class="card"><svg id="monthChart" class="chart" role="img" aria-label="Spending by month"></svg></div>
+    <p class="fine" id="asOfNote"></p>
+  </section>
+
+  <section data-page="breakdown" hidden>
+    <div class="segmented" id="groupBy" role="group" aria-label="Group by">
+      <button type="button" data-field="category" aria-pressed="true">Category</button>
+      <button type="button" data-field="payment" aria-pressed="false">Payment</button>
+      <button type="button" data-field="account" aria-pressed="false">Account</button>
+    </div>
+    <div class="range">
+      <label>From <input type="date" id="rangeStart"></label>
+      <label>To <input type="date" id="rangeEnd"></label>
+    </div>
+    <p class="total-line" id="rangeTotal"></p>
+    <ul class="bars" id="groups"></ul>
+  </section>
+
+  <section data-page="insights" hidden>
+    <h2>Unusual this month</h2>
+    <p class="fine">Categories well above their usual level, comparing the same dates (1st to today) with the median of the previous 6 months.</p>
+    <ul class="list" id="unusual"></ul>
+    <h2>Looks regular</h2>
+    <p class="fine">Expenses that repeat weekly, monthly or yearly at a steady amount but aren't set up as recurring in Recorder.</p>
+    <ul class="list" id="regulars"></ul>
+  </section>
+
+  <section data-page="ask" hidden>
+    <form id="askForm" class="ask-form">
+      <input id="askInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" placeholder="How much on food last month?" aria-label="Question">
+      <button type="submit" class="button primary">Ask</button>
+    </form>
+    <div class="chips examples" id="examples"></div>
+    <div id="answers"></div>
+    <p class="fine">Answers come from fixed rules, not AI: the lab matches your words to your own categories, payment types, accounts and expense names, and to time phrases. If it can't place a word, it says so instead of guessing.</p>
+  </section>
+
+  <section data-page="add" hidden>
+    <form id="entryForm" class="ask-form">
+      <input id="entryInput" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" placeholder="grab 12.50 yesterday e-wallet" aria-label="Expense">
+    </form>
+    <p class="fine">Type an expense in your own words: name, amount, and if you like a currency, date, time, payment type or account. The draft below fills in as you type.</p>
+    <form id="draft" class="card draft" hidden>
+      <label class="wide">Name <input name="name" required></label>
+      <label>Amount <input name="amount" inputmode="decimal" required></label>
+      <label>Currency <select name="currency"></select></label>
+      <label>Date <input name="date" type="date" required></label>
+      <label>Time <input name="time" type="time"></label>
+      <label class="wide">Category <input name="category" list="categoryList" required></label>
+      <label>Payment <select name="payment"></select></label>
+      <label>Account <select name="account"></select></label>
+      <p class="warning wide" id="draftMissing" hidden></p>
+      <button type="submit" class="button primary wide">Add to list</button>
+    </form>
+    <datalist id="categoryList"></datalist>
+    <div id="draftsBox" hidden>
+      <h2>Ready for Recorder</h2>
+      <ul class="list" id="drafts"></ul>
+      <div class="actions">
+        <button type="button" class="button primary" id="exportDrafts">Export CSV for Recorder</button>
+        <button type="button" class="button" id="clearDrafts">Clear list</button>
+      </div>
+      <p class="fine">In Recorder: Settings › Backup &amp; data › Import CSV. Accounts must already exist there; new categories and payment types are created.</p>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" aria-label="Pages" hidden>
+  <button type="button" data-page="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</button>
+  <button type="button" data-page="breakdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Breakdown</button>
+  <button type="button" data-page="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 6l2 2M19 6l-2 2M8 15a4 4 0 1 1 8 0c0 1.5-1 2.5-1.5 3h-5C9 17.5 8 16.5 8 15zM10 21h4"/></svg>Insights</button>
+  <button type="button" data-page="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask</button>
+  <button type="button" data-page="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+</nav>
+
+<dialog id="dataSheet" class="sheet">
+  <h2>Your data</h2>
+  <p id="dataStatus"></p>
+  <div class="actions column">
+    <label class="button primary">Open backup<input type="file" accept="application/json,.json" class="file-input" hidden></label>
+    <button type="button" class="button" data-action="sample">Use sample data</button>
+    <button type="button" class="button danger" id="forget">Forget my backup</button>
+  </div>
+  <label class="as-of">Look at the data as of <input type="date" id="asOf"></label>
+  <p class="fine">The backup is kept only in this browser's storage on this device, so you don't have to open it again each time. Nothing is uploaded. "Forget" removes it.</p>
+  <form method="dialog"><button class="button wide">Done</button></form>
+</dialog>
+<p id="toast" role="status" aria-live="polite" hidden></p>
+</body>
+</html>
