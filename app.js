@@ -1,9 +1,10 @@
 // Recorder Lab in the browser. The backup is read here and kept only in this browser's IndexedDB;
 // nothing is sent anywhere. Logic lives in lib/; this file only draws and wires up the page.
-import {byGroup,inRange,monthForecast,monthlyTotals,recurringCandidates,spent,sum,unusualGroups} from './lib/analysis.js'
+import {monthForecast,monthlyTotals,recurringCandidates,unusualGroups} from './lib/analysis.js'
 import {ask,EXAMPLES} from './lib/ask.js'
 import {draftsCSV} from './lib/csv.js'
 import {localToday,monthKeys,monthLabel,monthOf,monthStart,parts,rangeLabel,shiftMonth} from './lib/dates.js'
+import {DIMENSIONS,MEASURES,PERIODS,addFilter,chartOf,chartsFor,defaultSpec,explore,filterLabel,removeFilter,sortOf} from './lib/explore.js'
 import {parseEntry} from './lib/entry.js'
 import {BackupError,loadBackup} from './lib/load.js'
 import {vocabulary} from './lib/match.js'
@@ -12,9 +13,9 @@ import {sampleBackup} from './lib/sample.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const el = (tag,props = {},...children) => { const e = Object.assign(document.createElement(tag),props); e.append(...children.flat().filter(c=>c !== null && c !== undefined)); return e }
-const state = {book:null,vocab:null,sample:false,currency:null,asOf:localToday(),page:'overview',field:'category',drafts:[]}
+const state = {book:null,vocab:null,sample:false,currency:null,asOf:localToday(),page:'overview',spec:null,history:[],drafts:[]}
 const money = n => format(n,state.currency)
-const PAGES = {overview:'Overview',breakdown:'Breakdown',insights:'Insights',ask:'Ask your money',add:'Add expenses'}
+const PAGES = {overview:'Overview',explore:'Explore',insights:'Insights',ask:'Ask your money',add:'Add expenses'}
 
 // One record in IndexedDB holds the backup's text, so it survives a reload. "Forget" deletes it.
 function store(mode,run) {
@@ -42,6 +43,8 @@ function use(text,{sample = false} = {}) {
   Object.assign(state,{book,vocab:vocabulary(book),sample})
   $('#categoryList').replaceChildren(...book.categories.map(c=>el('option',{value:c})))
   if (!book.currencies.includes(state.currency)) state.currency = book.currencies.includes(book.defaultCurrency) ? book.defaultCurrency : book.currencies[0]
+  // A new file starts a fresh view: filters name things that may not be in it.
+  Object.assign(state,{spec:defaultSpec(state.currency),history:[]})
   render()
 }
 const useSample = () => use(JSON.stringify(sampleBackup(state.asOf)),{sample:true})
@@ -79,23 +82,142 @@ function barChart(svg,rows) {
   svg.append(node('text',{x:4,y:12,class:'axis'},`max ${money(best.amount)} · ${monthLabel(best.month)}`))
 }
 
-// ---------- Breakdown ----------
-function breakdown() {
-  if (!$('#rangeStart').value) { $('#rangeStart').value = monthStart(monthOf(state.asOf)); $('#rangeEnd').value = state.asOf }
-  const start = $('#rangeStart').value, end = $('#rangeEnd').value
-  for (const b of $$('#groupBy button')) b.setAttribute('aria-pressed',String(b.dataset.field === state.field))
-  const groups = byGroup(state.book.expenses,state.currency,start,end,state.field)
-  $('#rangeTotal').textContent = groups.length ? `${money(groups.reduce((n,g)=>n+g.amount,0))} · ${rangeLabel(start,end)}` : `No spending in ${rangeLabel(start,end)}.`
-  const max = groups[0]?.amount ?? 1
-  $('#groups').replaceChildren(...groups.map(g=>{
-    const fill = el('span',{className:'fill'}); fill.style.setProperty('--w',`${Math.max(2,g.amount/max*100)}%`)
-    const rows = inRange(spent(state.book.expenses,state.currency),start,end).filter(e=>(e[state.field] ?? 'None') === g.group).sort((a,b)=>b.date.localeCompare(a.date))
-    const details = el('details',{},el('summary',{},
-      el('span',{className:'bar-head'},el('span',{className:'name',textContent:g.group}),el('span',{className:'amount',textContent:money(g.amount)})),
-      el('span',{className:'track'},fill),el('span',{className:'meta',textContent:`${Math.round(g.share*100)}% · ${g.count} expense${g.count === 1 ? '' : 's'}`})),
-      el('ul',{className:'rows'},rows.slice(0,200).map(e=>el('li',{},el('span',{textContent:`${rangeLabel(e.date,e.date)} · ${e.name}`}),el('span',{textContent:money(e.net)})))))
-    return el('li',{},details)
-  }))
+// ---------- Explore ----------
+const ns = 'http://www.w3.org/2000/svg'
+const svgNode = (tag,attrs = {},text) => { const n = document.createElementNS(ns,tag); for (const k in attrs) n.setAttribute(k,attrs[k]); if (text) n.textContent = text; return n }
+const count = n => new Intl.NumberFormat('en').format(n)
+const valueText = v => MEASURES[state.spec.measure].money ? money(v) : count(v)
+const expenses = n => `${count(n)} expense${n === 1 ? '' : 's'}`
+const CHART_NAMES = {bars:'Bars',columns:'Columns',line:'Line',table:'Table',number:'Number'}
+const SHOW = 100
+
+// A new view goes on the undo stack. Views hold no data, only the choices.
+function change(spec) {
+  state.history.push(state.spec); if (state.history.length > 50) state.history.shift()
+  state.spec = spec; exploreView()
+}
+
+function exploreView() {
+  const spec = state.spec
+  fill($('#xRows'),[['','Total only'],...Object.entries(DIMENSIONS).map(([k,d])=>[k,d.label])],spec.rows ?? '')
+  fill($('#xMeasure'),Object.entries(MEASURES).map(([k,m])=>[k,m.label]),spec.measure)
+  const custom = typeof spec.period === 'object'
+  fill($('#xPeriod'),[...PERIODS.map(p=>[p,p[0].toUpperCase()+p.slice(1)]),['custom','Pick dates']],custom ? 'custom' : spec.period)
+  $('#xRange').hidden = !custom
+  if (custom) { $('#xStart').value = spec.period.start; $('#xEnd').value = spec.period.end }
+
+  $('#xFilters').hidden = !spec.filters.length
+  $('#xFilters').replaceChildren(...spec.filters.map((f,i)=>el('button',{type:'button',className:'chip filter',
+    ariaLabel:'Remove filter '+filterLabel(f),onclick:()=>change(removeFilter(spec,i))},filterLabel(f),el('span',{className:'x',ariaHidden:'true',textContent:'×'}))))
+  const charts = chartsFor(spec), chart = chartOf(spec)
+  $('#xCharts').hidden = charts.length < 2
+  $('#xCharts').replaceChildren(...charts.map(c=>el('button',{type:'button',textContent:CHART_NAMES[c],ariaPressed:String(c === chart),
+    onclick:()=>change({...spec,chart:c})})))
+  $('#xSort').hidden = !spec.rows || chart === 'line'
+  $('#xSort').textContent = sortOf(spec) === 'value' ? 'Largest first' : DIMENSIONS[spec.rows ?? 'category'].kind === 'group' ? 'A to Z' : 'In order'
+  $('#xUndo').disabled = !state.history.length
+
+  const result = explore(state.book,spec,state.asOf), {total,period} = result
+  const range = rangeLabel(period.start,period.end)
+  $('#xTotal').textContent = !total.count ? `No spending in ${range}.`
+    : spec.measure === 'count' ? `${expenses(total.count)} · ${range}`
+    : `${valueText(total.value)}${spec.measure === 'average' ? ' each on average' : ''} · ${expenses(total.count)} · ${range}`
+  $('#xHint').hidden = !spec.rows || !total.count
+  const view = $('#xView')
+  if (!total.count) return view.replaceChildren()
+  view.replaceChildren(({number:numberView,bars:barsView,columns:columnsView,line:lineView,table:tableView})[chart](result))
+}
+
+function numberView({total}) {
+  return el('div',{className:'tiles'},tile(MEASURES[state.spec.measure].label,valueText(total.value),expenses(total.count)))
+}
+
+const more = rows => rows.length > SHOW ? el('p',{className:'fine',textContent:`Showing ${SHOW} of ${count(rows.length)}. Filter or pick a shorter period to see the rest.`}) : null
+const meta = r => [r.share !== null ? `${Math.round(r.share*100)}%` : null,expenses(r.count)].filter(Boolean).join(' · ')
+
+function barsView({rows}) {
+  const max = Math.max(...rows.map(r=>r.value),1)
+  return el('div',{},el('ul',{className:'bars'},rows.slice(0,SHOW).map(r=>{
+    const bar = el('span',{className:'fill'}); bar.style.setProperty('--w',`${Math.max(1,r.value/max*100)}%`)
+    return el('li',{},el('button',{type:'button',className:'mark',onclick:()=>openMark(r)},
+      el('span',{className:'bar-head'},el('span',{className:'name',textContent:r.label}),el('span',{className:'amount',textContent:valueText(r.value)})),
+      el('span',{className:'track'},bar),el('span',{className:'meta',textContent:meta(r)})))
+  })),more(rows))
+}
+
+function tableView({rows}) {
+  const spec = state.spec, share = MEASURES[spec.measure].share
+  return el('div',{className:'card table-card'},el('table',{className:'x-table'},
+    el('thead',{},el('tr',{},el('th',{textContent:DIMENSIONS[spec.rows].label}),el('th',{textContent:MEASURES[spec.measure].label}),
+      share ? el('th',{textContent:'Share'}) : null,spec.measure === 'count' ? null : el('th',{textContent:'Expenses'}))),
+    el('tbody',{},rows.slice(0,SHOW).map(r=>el('tr',{},
+      el('td',{},el('button',{type:'button',className:'link-cell',textContent:r.label,onclick:()=>openMark(r)})),
+      el('td',{textContent:valueText(r.value)}),share ? el('td',{textContent:`${Math.round(r.share*100)}%`}) : null,
+      spec.measure === 'count' ? null : el('td',{textContent:count(r.count)}))))),more(rows))
+}
+
+// Short axis labels: every slot can't carry its full name on a phone.
+function tick(r,i) {
+  const dim = state.spec.rows, k = r.key
+  if (dim === 'month') { const name = monthLabel(k).slice(0,3); return i === 0 || k.endsWith('-01') ? `${name} ’${k.slice(2,4)}` : name }
+  if (dim === 'day' || dim === 'week') return String(Number(k.slice(8)))+(i === 0 || k.endsWith('-01') || dim === 'week' && Number(k.slice(8)) <= 7 ? ' '+monthLabel(k.slice(0,7)).slice(0,3) : '')
+  if (dim === 'hour') return k === 'none' ? '–' : k
+  return r.label
+}
+
+// The frame both SVG charts share: a scale, ticks, the largest value, and a tap target per slot.
+function frame(rows,draw) {
+  const w = 340, h = 200, top = 22, bottom = 22, side = 14, n = rows.length, step = (w-2*side)/n
+  const max = Math.max(...rows.map(r=>r.value),1), y = v => h-bottom-(h-top-bottom)*v/max
+  const svg = svgNode('svg',{viewBox:`0 0 ${w} ${h}`,class:'chart',role:'img',
+    'aria-label':`${MEASURES[state.spec.measure].label} by ${DIMENSIONS[state.spec.rows].label.toLowerCase()}`})
+  svg.append(svgNode('line',{x1:0,x2:w,y1:h-bottom,y2:h-bottom,class:'baseline'}))
+  draw(svg,{w,h,step,y,bottom,side})
+  const every = Math.ceil(n/(state.spec.rows === 'hour' ? 6 : 7))
+  rows.forEach((r,i)=>{
+    if (i % every === 0) svg.append(svgNode('text',{x:side+i*step+step/2,y:h-6,class:'axis'},tick(r,i)))
+    const hit = svgNode('rect',{x:side+i*step,y:0,width:step,height:h-bottom,class:'hit',tabindex:0,role:'button','aria-label':`${r.label}: ${valueText(r.value)}`})
+    hit.append(svgNode('title',{},`${r.label}: ${valueText(r.value)}`))
+    hit.addEventListener('click',()=>openMark(r))
+    hit.addEventListener('keydown',event=>{ if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openMark(r) } })
+    svg.append(hit)
+  })
+  const best = rows.reduce((a,b)=>b.value > a.value ? b : a)
+  svg.append(svgNode('text',{x:2,y:12,class:'axis start'},`max ${valueText(best.value)} · ${best.label}`))
+  return el('div',{className:'card'},svg)
+}
+
+function columnsView({rows}) {
+  const shown = rows.slice(0,SHOW)
+  return el('div',{},frame(shown,(svg,{step,y,h,bottom,side})=>shown.forEach((r,i)=>{
+    const top = y(r.value)
+    svg.append(svgNode('rect',{x:side+i*step+step*0.15,y:top,width:Math.max(step*0.7,1),height:Math.max(h-bottom-top,r.value ? 1 : 0),rx:Math.min(3,step*0.2),class:'bar'}))
+  })),more(rows))
+}
+
+function lineView({rows}) {
+  return frame(rows,(svg,{step,y,h,bottom,side})=>{
+    const points = rows.map((r,i)=>[side+i*step+step/2,y(r.value)])
+    const line = points.map(([x,v])=>`${x.toFixed(1)},${v.toFixed(1)}`).join(' ')
+    svg.append(svgNode('polygon',{points:`${points[0][0]},${h-bottom} ${line} ${points.at(-1)[0]},${h-bottom}`,class:'area'}))
+    svg.append(svgNode('polyline',{points:line,class:'line'}))
+    if (rows.length <= 40) for (const [x,v] of points) svg.append(svgNode('circle',{cx:x,cy:v,r:2.5,class:'dot'}))
+  })
+}
+
+// A tapped bar, point or row: its numbers, and filters from it.
+let marked = null
+function openMark(row) {
+  marked = row
+  const spec = state.spec
+  $('#markField').textContent = DIMENSIONS[spec.rows].label
+  $('#markLabel').textContent = row.label
+  $('#markValue').textContent = [spec.measure === 'count' ? null : valueText(row.value),meta(row)].filter(Boolean).join(' · ')
+  $('#markSheet').showModal()
+}
+function markFilter(exclude) {
+  $('#markSheet').close()
+  change(addFilter(state.spec,state.spec.rows,{key:marked.key,label:marked.label},exclude))
 }
 
 // ---------- Insights ----------
@@ -190,7 +312,7 @@ function render() {
   $('#forget').hidden = !ready || state.sample
   if (!ready) return
   fill($('#currency'),state.book.currencies.map(c=>[c,c]),state.currency)
-  ;({overview,breakdown,insights,ask:()=>{},add:()=>{}})[state.page]()
+  ;({overview,explore:exploreView,insights,ask:()=>{},add:()=>{}})[state.page]()
 }
 
 async function openFile(input) {
@@ -209,14 +331,25 @@ for (const b of $$('[data-action=data]')) b.addEventListener('click',()=>$('#dat
 $('#dataButton').addEventListener('click',()=>{ $('#asOf').value = state.asOf; $('#dataSheet').showModal() })
 $('#forget').addEventListener('click',async()=>{
   if (!confirm('Forget the backup stored in this browser? Your data in Recorder is not touched.')) return
-  await forgetBackup(); Object.assign(state,{book:null,vocab:null,drafts:[]}); $('#answers').replaceChildren(); drafts(); render(); $('#dataSheet').close()
+  await forgetBackup(); Object.assign(state,{book:null,vocab:null,spec:null,history:[],drafts:[]}); $('#answers').replaceChildren(); drafts(); render(); $('#dataSheet').close()
   toast('Forgotten. Nothing of your backup is left in this browser.')
 })
-$('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); $('#rangeStart').value = ''; render() })
-$('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; render() })
+$('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); render() })
+$('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
 for (const b of $$('#tabs button')) b.addEventListener('click',()=>{ state.page = b.dataset.page; render(); scrollTo(0,0) })
-for (const b of $$('#groupBy button')) b.addEventListener('click',()=>{ state.field = b.dataset.field; breakdown() })
-for (const input of [$('#rangeStart'),$('#rangeEnd')]) input.addEventListener('change',breakdown)
+$('#xRows').addEventListener('change',()=>change({...state.spec,rows:$('#xRows').value || null,sort:null,chart:null}))
+$('#xMeasure').addEventListener('change',()=>change({...state.spec,measure:$('#xMeasure').value}))
+$('#xPeriod').addEventListener('change',()=>{
+  const v = $('#xPeriod').value
+  change({...state.spec,period:v === 'custom' ? {start:monthStart(monthOf(state.asOf)),end:state.asOf} : v})
+})
+for (const input of [$('#xStart'),$('#xEnd')]) input.addEventListener('change',()=>{
+  if ($('#xStart').value && $('#xEnd').value) change({...state.spec,period:{start:$('#xStart').value,end:$('#xEnd').value}})
+})
+$('#xSort').addEventListener('click',()=>change({...state.spec,sort:sortOf(state.spec) === 'value' ? 'natural' : 'value'}))
+$('#xUndo').addEventListener('click',()=>{ if (state.history.length) { state.spec = state.history.pop(); exploreView() } })
+$('#markKeep').addEventListener('click',()=>markFilter(false))
+$('#markExclude').addEventListener('click',()=>markFilter(true))
 $('#askForm').addEventListener('submit',event=>{ event.preventDefault(); const text = $('#askInput').value.trim(); if (text) { askQuestion(text); $('#askInput').value = '' } })
 $('#examples').append(...EXAMPLES.map(text=>el('button',{type:'button',className:'chip',textContent:text,onclick:()=>askQuestion(text)})))
 $('#entryInput').addEventListener('input',draftFromText)

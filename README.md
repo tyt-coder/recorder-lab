@@ -22,8 +22,10 @@ the made-up sample data first.
 
 - **Overview**: spent this month, a projection for the month (spent so far plus what you usually spend in
   the rest of the month), your typical month (median of the previous 6), and spending by month.
-- **Breakdown**: spending by category, payment type or account for any dates, with shares. Tap a row for
-  its expenses.
+- **Explore**: build your own view, like a pivot table. Pick the rows (category, payment type, account,
+  name, year, month, week, day, weekday or hour), the measure (spent, count or average per expense) and
+  the period, then switch between bars, columns, a line and a table. Tap any bar, point or row to keep
+  only it or leave it out; filters show as chips you can tap to remove, and Undo steps back.
 - **Insights**: categories well above their usual level (the same dates of the month, against the median
   of the previous 6 months), and expenses that look weekly, monthly or yearly but aren't set up as
   recurring in Recorder.

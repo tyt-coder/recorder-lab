@@ -48,18 +48,25 @@
     <p class="fine" id="asOfNote"></p>
   </section>
 
-  <section data-page="breakdown" hidden>
-    <div class="segmented" id="groupBy" role="group" aria-label="Group by">
-      <button type="button" data-field="category" aria-pressed="true">Category</button>
-      <button type="button" data-field="payment" aria-pressed="false">Payment</button>
-      <button type="button" data-field="account" aria-pressed="false">Account</button>
+  <section data-page="explore" hidden>
+    <div class="shelves">
+      <label class="shelf">Rows <select id="xRows"></select></label>
+      <label class="shelf">Measure <select id="xMeasure"></select></label>
+      <label class="shelf">Period <select id="xPeriod"></select></label>
     </div>
-    <div class="range">
-      <label>From <input type="date" id="rangeStart"></label>
-      <label>To <input type="date" id="rangeEnd"></label>
+    <div class="range" id="xRange" hidden>
+      <label>From <input type="date" id="xStart"></label>
+      <label>To <input type="date" id="xEnd"></label>
     </div>
-    <p class="total-line" id="rangeTotal"></p>
-    <ul class="bars" id="groups"></ul>
+    <div class="chips filters" id="xFilters" hidden></div>
+    <div class="toolbar">
+      <div class="segmented" id="xCharts" role="group" aria-label="Chart"></div>
+      <button type="button" class="tool" id="xSort"></button>
+      <button type="button" class="tool icon" id="xUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    </div>
+    <p class="total-line" id="xTotal"></p>
+    <div id="xView"></div>
+    <p class="fine" id="xHint">Tap a bar, point or row to keep only it or leave it out.</p>
   </section>
 
   <section data-page="insights" hidden>
@@ -113,7 +120,7 @@
 
 <nav id="tabs" aria-label="Pages" hidden>
   <button type="button" data-page="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</button>
-  <button type="button" data-page="breakdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Breakdown</button>
+  <button type="button" data-page="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>Explore</button>
   <button type="button" data-page="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 6l2 2M19 6l-2 2M8 15a4 4 0 1 1 8 0c0 1.5-1 2.5-1.5 3h-5C9 17.5 8 16.5 8 15zM10 21h4"/></svg>Insights</button>
   <button type="button" data-page="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask</button>
   <button type="button" data-page="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
@@ -130,6 +137,16 @@
   <label class="as-of">Look at the data as of <input type="date" id="asOf"></label>
   <p class="fine">The backup is kept only in this browser's storage on this device, so you don't have to open it again each time. Nothing is uploaded. "Forget" removes it.</p>
   <form method="dialog"><button class="button wide">Done</button></form>
+</dialog>
+<dialog id="markSheet" class="sheet">
+  <p class="fine" id="markField"></p>
+  <h2 id="markLabel"></h2>
+  <p class="mark-value" id="markValue"></p>
+  <div class="actions column">
+    <button type="button" class="button primary" id="markKeep">Keep only this</button>
+    <button type="button" class="button" id="markExclude">Leave this out</button>
+  </div>
+  <form method="dialog"><button class="button wide">Close</button></form>
 </dialog>
 <p id="toast" role="status" aria-live="polite" hidden></p>
 </body>
