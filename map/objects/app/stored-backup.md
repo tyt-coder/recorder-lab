@@ -19,8 +19,8 @@ One record under one key makes "Forget my backup" a single, complete delete.
 
 ## Shape
 
-- Database `recorder-lab` version 1, store `files`, key `backup`. `app.js:22`-`app.js:35`
-- Written when a file opens (`app.js:362`); read at start (`app.js:402`); deleted by Forget (`app.js:370`).
+- Database `recorder-lab` version 1, store `files`, key `backup`. `app.js:24`-`app.js:37`
+- Written when a file opens (`app.js:424`); read at start (`app.js:474`); deleted by Forget (`app.js:432`).
 - Drafts, the Explore view and Ask's answers live in memory only and go on reload.
 
 ## Connected to
@@ -32,7 +32,7 @@ One record under one key makes "Forget my backup" a single, complete delete.
 
 ## If you change this
 
-- **Hits:** anything new stored (saved views, drafts) must be cleared in the Forget handler (`app.js:370`) and named in the data sheet text (`index.html:133`); a schema change needs an IndexedDB version bump and upgrade path.
+- **Hits:** anything new stored (saved views, drafts) must be cleared in the Forget handler (`app.js:432`) and named in the data sheet text (`index.html:168`); a schema change needs an IndexedDB version bump and upgrade path.
 - **Does not hit:** [book](../data/book.md) loading rules.
 
 ## Surfaces
@@ -43,4 +43,4 @@ One record under one key makes "Forget my backup" a single, complete delete.
 
 ## See
 
-- Source: `app.js:22`
+- Source: `app.js:24`

@@ -41,7 +41,7 @@ exactly one name ("food" → Food & drink), and longer matches go first, so "cre
 
 | Surface | Role |
 |---|---|
-| `app.js` `use()` | builds once per book (`app.js:44`) |
+| `app.js` `use()` | builds once per book (`app.js:46`) |
 | `eval/score.js` | builds from the sample (`eval/score.js:11`) |
 
 ## See

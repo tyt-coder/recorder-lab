@@ -1,7 +1,7 @@
 // Offline after the first visit: the app's own files are cached; nothing else is ever fetched.
-const cacheName = 'recorder-lab-v5'
+const cacheName = 'recorder-lab-v6'
 const assets = ['./','index.html','style.css','app.js','manifest.webmanifest','icon.svg','icon-180.png','icon-512.png',
-  'lib/analysis.js','lib/ask.js','lib/csv.js','lib/dates.js','lib/entry.js','lib/explore.js','lib/insights.js','lib/stats.js','lib/load.js','lib/match.js','lib/money.js','lib/periods.js','lib/sample.js']
+  'lib/analysis.js','lib/ask.js','lib/csv.js','lib/dates.js','lib/entry.js','lib/explore.js','lib/insights.js','lib/stats.js','lib/accounts.js','lib/version.js','lib/load.js','lib/match.js','lib/money.js','lib/periods.js','lib/sample.js']
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting()))

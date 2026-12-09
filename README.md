@@ -22,7 +22,10 @@ the made-up sample data first.
 
 - **Overview**: this month and why. Spent so far, a likely month end with a range, your typical month
   (or "Not enough history yet"), what drove the month against the same dates before, the three insights
-  most worth a look, and spending by month.
+  most worth a look, and spending by month. Below that, **money in and out** (how much of your money in
+  you kept, month by month) and **net worth** (cash and investments, the last year month by month, and
+  each investment's gain, with a note when its value update is due in Recorder). Balances follow
+  Recorder's own rules, so they match its Accounts tab.
 - **Explore**: build your own view, like a pivot table. Pick the rows (category, payment type, account,
   name, year, month, week, day, weekday or hour), the measure (spent, count or average per expense) and
   the period, then switch between bars, columns, a line and a table. Tap any bar, point or row to keep
@@ -31,6 +34,7 @@ the made-up sample data first.
   price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
   what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
   shows its evidence, how it was found, and opens the data behind it in Explore.
+- **Settings** (the gear): the version you are running, a check for updates, and the version history.
 - **Ask**: questions in plain words, like "food this month vs last month" or "top 3 categories in March".
 - **Add**: type expenses like "grab 12.50 yesterday e-wallet", check the draft, and export a CSV that
   Recorder imports (**Settings › Backup & data › Import CSV**).

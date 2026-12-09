@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-09 @ 377f2fa
+verified: 2026-12-09 @ v6
 consumes: [../objects/app/offline-cache.md]
 produces: []
 description: ship a change - bump the cache, test, check in a browser, push main, confirm the live site serves it
@@ -23,7 +23,7 @@ name is what makes installed copies notice the release at all.
 
 ## Steps
 
-1. Bump `cacheName` in `sw.js` and add any new file to `assets` (`sw.js:2`, `sw.js:3`).
+1. Bump `VERSION` and add a `RELEASES` entry in `lib/version.js`, set the same number in `cacheName` in `sw.js`, and add any new file to `assets` (`sw.js:2`, `sw.js:3`). `tests/version.test.js` checks all three.
 2. Run `node --test` and `node eval/run.js`; all dev cases must pass.
 3. Serve locally (`python3 -m http.server 8000`) and check the changed page on a phone-sized screen, light and dark, with the console clear.
 4. Update the map cards the change touched, regenerate indexes, run `python3 -I map/_tools/links.py .`.

@@ -64,6 +64,6 @@ test('committed costs count Recorder’s recurring rules and name the ones it la
   const rows = []
   for (let m = 6; m <= 11; m++) rows.push(e('Rent',150000,`2026-${mm(m)}-01`,'c3'),e('Streaming',5490,`2026-${mm(m)}-03`,'c3'))
   const rule = {version:1,id:'r',kind:'expense',frequency:'monthly',start:'2026-06-01',next:'2027-01-01',time:'',paused:false,entry:{name:'Rent'}}
-  const [committed,missing] = insights(backup(rows,[rule]),'MYR',TODAY).facts
+  const {facts} = insights(backup(rows,[rule]),'MYR',TODAY), committed = facts.find(f=>f.kind === 'committed'), missing = facts.find(f=>f.kind === 'not-recurring')
   assert.equal(committed.impact,155490); assert.match(missing.title,/^1 regular expense isn’t/); assert.match(missing.detail,/^Streaming\./)
 })

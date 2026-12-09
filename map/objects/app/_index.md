@@ -6,3 +6,4 @@
 - [Page](page.md) - the single page - five tabs, sheets, state and rendering; draws and wires, holds no logic (verified)
 - [Python version](python-version.md) - leftover - the first version, a Streamlit dashboard run on a laptop; kept working, gets no features (verified)
 - [Stored backup](stored-backup.md) - the opened backup's text kept in IndexedDB on this device, and removed whole by Forget (verified)
+- [Version](version.md) - the running version and release history shown in Settings, tied to the service worker's cache name (verified)

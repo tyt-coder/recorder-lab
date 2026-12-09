@@ -19,17 +19,17 @@ push the old one on the undo stack, run `explore()`. Output: the headline total,
 ## Why this shape
 
 One path for every change (`change(spec)`) is what makes undo complete. Three writes bypass it on purpose
-or by accident: a new file and Forget reset the view (`app.js:48`, `app.js:372`), and the currency menu
-rewrites `spec.currency` directly (`app.js:376`). Undo keeps the currency now chosen: the menu is a page
+or by accident: a new file and Forget reset the view (`app.js:50`, `app.js:434`), and the currency menu
+rewrites `spec.currency` directly (`app.js:438`). Undo keeps the currency now chosen: the menu is a page
 setting, not part of a view (fixed in v5; it used to bring back the old currency).
 
 ## Steps
 
-1. The pickers and sort button call `change` with a new spec (`app.js:379`-`app.js:388`); chart buttons and filter chips do the same from inside `exploreView`.
-2. `change` pushes the old spec (keeping 50) and redraws (`app.js:102`).
-3. `exploreView` fills the pickers, runs `explore()` and draws bars, columns, line, table or a number (`app.js:107`).
-4. A tapped mark opens `#markSheet`; "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:217`, `app.js:225`, `app.js:391`).
-5. Undo pops the stack and keeps the current currency (`app.js:390`).
+1. The pickers and sort button call `change` with a new spec (`app.js:445`-`app.js:454`); chart buttons and filter chips do the same from inside `exploreView`.
+2. `change` pushes the old spec (keeping 50) and redraws (`app.js:139`).
+3. `exploreView` fills the pickers, runs `explore()` and draws bars, columns, line, table or a number (`app.js:144`).
+4. A tapped mark opens `#markSheet`; "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:254`, `app.js:262`, `app.js:457`).
+5. Undo pops the stack and keeps the current currency (`app.js:456`).
 
 ## If you change this
 

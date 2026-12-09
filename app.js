@@ -1,9 +1,10 @@
 // Recorder Lab in the browser. The backup is read here and kept only in this browser's IndexedDB;
 // nothing is sent anywhere. Logic lives in lib/; this file only draws and wires up the page.
+import {investments as investmentRows,netWorth,netWorthSeries,savings} from './lib/accounts.js'
 import {monthlyTotals} from './lib/analysis.js'
 import {ask,EXAMPLES} from './lib/ask.js'
 import {draftsCSV} from './lib/csv.js'
-import {localToday,monthKeys,monthLabel,monthOf,monthStart,parts,rangeLabel,shiftMonth} from './lib/dates.js'
+import {addDays,localToday,monthKeys,monthLabel,monthOf,monthStart,parts,rangeLabel,shiftMonth} from './lib/dates.js'
 import {DIMENSIONS,MEASURES,PERIODS,addFilter,chartOf,chartsFor,defaultSpec,explore,filterLabel,removeFilter,sortOf} from './lib/explore.js'
 import {parseEntry} from './lib/entry.js'
 import {insights as findInsights} from './lib/insights.js'
@@ -11,12 +12,13 @@ import {BackupError,loadBackup} from './lib/load.js'
 import {vocabulary} from './lib/match.js'
 import {decimal,format,parseAmount} from './lib/money.js'
 import {sampleBackup} from './lib/sample.js'
+import {RELEASES,VERSION} from './lib/version.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const el = (tag,props = {},...children) => { const e = Object.assign(document.createElement(tag),props); e.append(...children.flat().filter(c=>c !== null && c !== undefined)); return e }
 const state = {book:null,vocab:null,sample:false,currency:null,asOf:localToday(),page:'overview',spec:null,history:[],drafts:[]}
 const money = n => format(n,state.currency)
-const PAGES = {overview:'Overview',explore:'Explore',insights:'Insights',ask:'Ask your money',add:'Add expenses'}
+const PAGES = {overview:'Overview',explore:'Explore',insights:'Insights',ask:'Ask your money',add:'Add expenses',settings:'Settings'}
 
 // One record in IndexedDB holds the backup's text, so it survives a reload. "Forget" deletes it.
 function store(mode,run) {
@@ -69,6 +71,41 @@ function overview() {
   const months = monthKeys(monthOf(first) > shiftMonth(monthOf(state.asOf),-11) ? monthOf(first) : shiftMonth(monthOf(state.asOf),-11),monthOf(state.asOf))
   barChart($('#monthChart'),monthlyTotals(state.book.expenses,state.currency,months))
   $('#asOfNote').textContent = state.asOf === localToday() ? '' : `As of ${rangeLabel(state.asOf,state.asOf)}.`
+  moneyView()
+}
+
+// Money in against spending, and what you own: the side of the money that isn't spending.
+function moneyView() {
+  const s = savings(state.book,state.currency,state.asOf)
+  $('#flowSection').hidden = !s.in
+  if (s.in) {
+    const n = s.months.length
+    $('#flowTiles').replaceChildren(
+      tile('Kept',s.rate === null ? '—' : `${Math.round(s.rate*100)}%`,`of money in, over ${n} complete month${n === 1 ? '' : 's'}`,s.saved < 0 ? 'up' : null),
+      tile('Money in',money(s.in),`${money(Math.round(s.in/n))} a month`),
+      tile('Spent',money(s.out),`${money(Math.round(s.out/n))} a month`))
+    $('#flowChart').replaceChildren(miniChart({type:'bars',labels:s.months.map(m=>monthLabel(m.month).slice(0,3)),values:s.months.map(m=>m.saved)},120))
+  }
+  const live = state.book.accounts.filter(a=>!a.archived && a.currency === state.currency)
+  $('#worthSection').hidden = !live.length
+  if (!live.length) return
+  const now = netWorth(state.book,state.currency,state.asOf)
+  const months = monthKeys(shiftMonth(monthOf(state.asOf),-12),monthOf(state.asOf))
+  // The same year as the net worth insight: today against the same date a year ago.
+  const series = netWorthSeries(state.book,state.currency,months), year = now.net-netWorth(state.book,state.currency,addDays(state.asOf,-365)).net
+  $('#worthTiles').replaceChildren(...[
+    tile('Net worth',money(now.net),`${year >= 0 ? '+' : '−'}${money(Math.abs(year))} in a year`),
+    tile('Cash',money(now.cash),'Accounts and cards'),
+    live.some(a=>a.type === 'investment') ? tile('Investments',money(now.investments),'Latest values') : null].filter(Boolean))
+  $('#worthChart').replaceChildren(miniChart({type:'line',labels:months.map(m=>monthLabel(m).slice(0,3)),values:series.map(p=>p.net)},120))
+  const held = investmentRows(state.book,state.currency,state.asOf)
+  $('#holdings').replaceChildren(...held.map(h=>el('li',{},
+    el('span',{className:'name',textContent:h.name}),el('span',{className:'amount',textContent:money(h.value)}),
+    el('span',{className:'meta',textContent:[
+      h.percent === null ? null : `${h.gain >= 0 ? '+' : '−'}${money(Math.abs(h.gain))} (${h.percent.toFixed(1)}%) on ${money(h.invested)} invested`,
+      h.updated ? `updated ${rangeLabel(h.updated,h.updated)}` : 'never updated'].filter(Boolean).join(' · ')},
+      h.due ? el('span',{className:'due',textContent:' · value update due in Recorder'}) : null))))
+  $('#holdingsTitle').hidden = !held.length
 }
 const tile = (label,value,note,tone) => el('div',{className:'tile'},el('span',{className:'tile-label',textContent:label}),
   el('strong',{className:'tile-value',textContent:value}),el('span',{className:'tile-note'+(tone ? ' '+tone : ''),textContent:note}))
@@ -244,10 +281,10 @@ function insightCard(i,{compact = false} = {}) {
     el('h3',{textContent:i.title}),el('p',{className:'detail',textContent:i.detail}),
     !compact && i.chart?.values.some(v=>v) ? miniChart(i.chart) : null,
     !compact ? el('details',{className:'method'},el('summary',{textContent:'How this was found'}),el('p',{textContent:i.method})) : null,
-    el('button',{type:'button',className:'link explore-link',textContent:'Explore the data →',onclick:()=>openInExplore(i.view)}))
+    i.view ? el('button',{type:'button',className:'link explore-link',textContent:'Explore the data →',onclick:()=>openInExplore(i.view)}) : null)
 }
-function miniChart({type,labels,values,highlight}) {
-  const w = 320, h = 86, top = 6, bottom = 16, side = 4
+function miniChart({type,labels,values,highlight},h = 86) {
+  const w = 320, top = 6, bottom = 16, side = 4
   const svg = svgNode('svg',{viewBox:`0 0 ${w} ${h}`,class:'mini',role:'img','aria-label':labels.map((l,k)=>`${l} ${money(values[k])}`).join(', ')})
   // Bars start at zero; a line shows change, so it spans only its own values.
   const floor = type === 'line' ? Math.min(...values) : 0, max = Math.max(...values,floor), min = Math.min(...values,floor), span = max-min || 1, y = v => top+(h-top-bottom)*(max-v)/span
@@ -268,6 +305,29 @@ function openInExplore(view) {
   state.page = 'explore'
   change({...defaultSpec(state.currency),...view})
   render(); scrollTo(0,0)
+}
+
+// ---------- Settings ----------
+const releaseDate = date => rangeLabel(date,date)
+function settings() {
+  $('#versionName').textContent = `Recorder Lab v${VERSION}`
+  $('#versionDate').textContent = `Released ${releaseDate(RELEASES[0].date)}`
+  $('#releases').replaceChildren(...RELEASES.map(r=>el('li',{},
+    el('span',{className:'name',textContent:`v${r.version}`+(r.version === VERSION ? ' · this version' : '')}),
+    el('span',{className:'amount',textContent:releaseDate(r.date)}),
+    el('span',{className:'meta',textContent:r.notes.join('. ')+'.'}))))
+}
+// Reads the newest release's version from the server's sw.js; the page's own version is VERSION.
+async function checkForUpdate() {
+  const status = $('#updateStatus'); status.textContent = 'Checking…'; $('#reload').hidden = true
+  let newest
+  try { newest = Number((await (await fetch('sw.js',{cache:'no-store'})).text()).match(/recorder-lab-v(\d+)/)?.[1]) }
+  catch { status.textContent = 'Couldn’t check: you seem to be offline. The app still works.'; return }
+  if (!newest || newest <= VERSION) { status.textContent = `You have the newest version (v${VERSION}).`; return }
+  status.textContent = `v${newest} is available. Getting it…`
+  const registration = await navigator.serviceWorker?.getRegistration()
+  await registration?.update()
+  status.textContent = `v${newest} is ready. Reload to use it.`; $('#reload').hidden = false
 }
 
 // ---------- Ask ----------
@@ -340,14 +400,16 @@ async function exportDrafts() {
 
 // ---------- Frame ----------
 function render() {
-  const ready = !!state.book
-  $('#welcome').hidden = ready; $('#tabs').hidden = !ready; $('#currency').hidden = !ready || state.book.currencies.length < 2
-  $('#title').textContent = ready ? PAGES[state.page] : 'Recorder Lab'
-  for (const s of $$('main > section[data-page]')) s.hidden = !ready || s.dataset.page !== state.page
+  const ready = !!state.book, free = state.page === 'settings'
+  $('#welcome').hidden = ready || free; $('#tabs').hidden = !ready; $('#currency').hidden = !ready || state.book.currencies.length < 2
+  $('#title').textContent = ready || free ? PAGES[state.page] : 'Recorder Lab'
+  for (const s of $$('main > section[data-page]')) s.hidden = !(ready || free) || s.dataset.page !== state.page
+  $('#settingsButton').toggleAttribute('aria-pressed',free)
   for (const b of $$('#tabs button')) b.toggleAttribute('aria-current',b.dataset.page === state.page)
   $('#dataStatus').textContent = !ready ? 'No data open.' : state.sample ? 'Showing made-up sample data.'
     : `Your backup: ${state.book.expenses.length} expenses, ${state.book.accounts.length} accounts.`
   $('#forget').hidden = !ready || state.sample
+  if (free) { settings(); $('#currency').hidden = true; return }
   if (!ready) return
   fill($('#currency'),state.book.currencies.map(c=>[c,c]),state.currency)
   ;({overview,explore:exploreView,insights,ask:()=>{},add:()=>{}})[state.page]()
@@ -375,6 +437,10 @@ $('#forget').addEventListener('click',async()=>{
 $('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); render() })
 $('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
 for (const b of $$('#tabs button')) b.addEventListener('click',()=>{ state.page = b.dataset.page; render(); scrollTo(0,0) })
+$('#settingsButton').addEventListener('click',()=>{ state.page = state.page === 'settings' ? 'overview' : 'settings'; render(); scrollTo(0,0) })
+$('#checkUpdate').addEventListener('click',checkForUpdate)
+$('#reload').addEventListener('click',()=>location.reload())
+$('#openData').addEventListener('click',()=>{ $('#asOf').value = state.asOf; $('#dataSheet').showModal() })
 $('#allInsights').addEventListener('click',()=>{ state.page = 'insights'; render(); scrollTo(0,0) })
 $('#xRows').addEventListener('change',()=>change({...state.spec,rows:$('#xRows').value || null,sort:null,chart:null}))
 $('#xMeasure').addEventListener('change',()=>change({...state.spec,measure:$('#xMeasure').value}))
@@ -398,5 +464,11 @@ $('#draft').addEventListener('submit',addDraft)
 $('#exportDrafts').addEventListener('click',exportDrafts)
 $('#clearDrafts').addEventListener('click',()=>{ if (confirm('Clear the list? Nothing has been added to Recorder yet.')) { state.drafts = []; drafts() } })
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')
+if ('serviceWorker' in navigator) {
+  // A release installs in the background and takes over; this page keeps running the old code until
+  // it reloads, so say so. The first install (no controller yet) is not an update.
+  const updating = !!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if (updating) { toast('A new version is ready. Reload to use it.'); $('#reload').hidden = false } })
+  navigator.serviceWorker.register('sw.js')
+}
 try { const text = await savedBackup(); if (text) use(text); else render() } catch { render() }

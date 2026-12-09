@@ -12,7 +12,7 @@ keep it working, but new features go into the web app.
 ## Stack
 - Plain HTML, CSS and JavaScript (ES modules). No framework, no bundler, no build step, no dependencies.
 - Logic lives in `lib/` as pure functions with tests; `app.js` only draws and wires up the page.
-- Service worker for offline use; bump `cacheName` in `sw.js` and list new files in `assets` on every release.
+- Service worker for offline use; on every release bump `VERSION` (with a `RELEASES` note) in `lib/version.js` and the same number in `cacheName` in `sw.js`, and list new files in `assets`.
 
 ## Data rules (most important)
 - The user's data never leaves their device. The page makes no network request except loading its own

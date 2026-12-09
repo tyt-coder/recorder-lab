@@ -25,7 +25,7 @@ without forgetting a choice the person made on purpose.
 - `explore()` → `{period,total,rows:[{key,label,sum,count,value,share}]}`; time and cycle rows are gap-filled with zeros; all time starts at the first spending. `lib/explore.js:82`
 - Filters: `{dim,exclude,items:[{key,label}]}`; `addFilter`, `removeFilter`, `filterLabel`. `lib/explore.js:117`
 - `chartsFor`, `chartOf`, `sortOf`: the defaults by row kind. `lib/explore.js:55`
-- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:17`, `app.js:103`); reset on a new file and on Forget (`app.js:48`, `app.js:372`).
+- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:19`, `app.js:140`); reset on a new file and on Forget (`app.js:50`, `app.js:434`).
 
 ## Connected to
 
@@ -36,7 +36,7 @@ without forgetting a choice the person made on purpose.
 
 ## If you change this
 
-- **Hits:** the Explore page (`app.js:107`-`app.js:224`); `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
+- **Hits:** the Explore page (`app.js:144`-`app.js:265`); `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
 - **Does not hit:** Ask, Add, Overview, Insights.
 
 ## Surfaces
