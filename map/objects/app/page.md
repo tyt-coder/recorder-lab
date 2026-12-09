@@ -20,10 +20,10 @@ passes clicks back. The Content Security Policy in the markup is what enforces "
 ## Shape
 
 - Content Security Policy: `connect-src 'self'` and no outside scripts. `index.html:13`
-- Pages: welcome, then overview, explore, insights, ask, add as `<section data-page>`. `index.html:33`-`index.html:91`
-- Bottom tabs (five) `index.html:122`; sheets `#dataSheet` `index.html:129` and `#markSheet` `index.html:141`.
-- `state` `app.js:16`; page titles `PAGES` `app.js:18`; `render()` `app.js:304`; `use(text)` loads a book `app.js:41`.
-- Sections by page: Overview `app.js:52`, Explore `app.js:85`, Insights `app.js:223`, Ask `app.js:235`, Add `app.js:257`.
+- Pages: welcome, then overview, explore, insights, ask, add as `<section data-page>`. `index.html:33`-`index.html:95`
+- Bottom tabs (five) `index.html:126`; sheets `#dataSheet` `index.html:133` and `#markSheet` `index.html:145`.
+- `state` `app.js:17`; page titles `PAGES` `app.js:19`; `render()` `app.js:342`; `use(text)` loads a book `app.js:42`.
+- Sections by page: Overview `app.js:53`, Explore `app.js:92`, Insights `app.js:230`, Ask `app.js:273`, Add `app.js:295`.
 
 ## Connected to
 

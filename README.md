@@ -20,15 +20,17 @@ It works offline after the first visit.
 In Recorder, go to **Settings › Backup & data › Export JSON backup** and open that file in the lab, or try
 the made-up sample data first.
 
-- **Overview**: spent this month, a projection for the month (spent so far plus what you usually spend in
-  the rest of the month), your typical month (median of the previous 6), and spending by month.
+- **Overview**: this month and why. Spent so far, a likely month end with a range, your typical month
+  (or "Not enough history yet"), what drove the month against the same dates before, the three insights
+  most worth a look, and spending by month.
 - **Explore**: build your own view, like a pivot table. Pick the rows (category, payment type, account,
   name, year, month, week, day, weekday or hour), the measure (spent, count or average per expense) and
   the period, then switch between bars, columns, a line and a table. Tap any bar, point or row to keep
   only it or leave it out; filters show as chips you can tap to remove, and Undo steps back.
-- **Insights**: categories well above their usual level (the same dates of the month, against the median
-  of the previous 6 months), and expenses that look weekly, monthly or yearly but aren't set up as
-  recurring in Recorder.
+- **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
+  price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
+  what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
+  shows its evidence, how it was found, and opens the data behind it in Explore.
 - **Ask**: questions in plain words, like "food this month vs last month" or "top 3 categories in March".
 - **Add**: type expenses like "grab 12.50 yesterday e-wallet", check the draft, and export a CSV that
   Recorder imports (**Settings › Backup & data › Import CSV**).
@@ -78,6 +80,12 @@ label is what a person would mean, not what the parser happens to do.
   run, 27/29 questions and 24/26 entries were fully right. The misses are kept as they are, so the
   score keeps measuring how the rules cope with wording they weren't built for. If you fix one, move it
   to the dev cases and write new held-out ones.
+
+**Insights** are measured the same way. The sample plants four true patterns (food costs rising, a
+streaming price rise, an extra Saturday dinner, a new laptop); building it with `plant: false` leaves
+them out, so any alert there is a false alarm. `eval/insight-cases.js` lists the plants. Seed 7 is dev
+(`node --test` needs all 4 found and no false alarms); seeds 11, 23 and 42 are held out: 10/12 found and
+0 false alarms at the first run (the food trend is missed on two seeds).
 
 The same harness could score an AI model on the same cases later, for a fair comparison of accuracy
 against cost and privacy.

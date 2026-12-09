@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-09 @ 377f2fa
+verified: 2026-12-09 @ v5
 entity: sw.js
 description: the service worker's versioned cache of the app's own files, and the Home Screen manifest
 ---
@@ -20,11 +20,11 @@ else is ever fetched.
 
 ## Shape
 
-- `cacheName = 'recorder-lab-v4'`. `sw.js:2`
+- `cacheName = 'recorder-lab-v5'`. `sw.js:2`
 - `assets`: every file the page loads, by path. `sw.js:3`
 - `activate` deletes every other cache. `sw.js:10`
 - `fetch`: same-origin GET, cache first. `sw.js:13`
-- Registered by the page (`app.js:361`). Manifest: `start_url ./`, name "Recorder Lab", short name "Lab", icons 180, 512 and SVG. `manifest.webmanifest`
+- Registered by the page (`app.js:401`). Manifest: `start_url ./`, name "Recorder Lab", short name "Lab", icons 180, 512 and SVG. `manifest.webmanifest`
 
 ## Connected to
 

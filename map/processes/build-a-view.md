@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-09 @ 377f2fa
+verified: 2026-12-09 @ v5
 consumes: [../objects/explore/view.md, ../objects/explore/fields.md, ../objects/data/book.md]
 produces: []
 description: each pick or tap in Explore makes a new view, pushes the old one for undo, and redraws
@@ -19,17 +19,17 @@ push the old one on the undo stack, run `explore()`. Output: the headline total,
 ## Why this shape
 
 One path for every change (`change(spec)`) is what makes undo complete. Three writes bypass it on purpose
-or by accident: a new file and Forget reset the view (`app.js:47`, `app.js:334`), and the currency menu
-rewrites `spec.currency` directly (`app.js:338`). Known gap at 377f2fa: Undo after a currency change brings
-back a view in the old currency while the menu still shows the new one.
+or by accident: a new file and Forget reset the view (`app.js:48`, `app.js:372`), and the currency menu
+rewrites `spec.currency` directly (`app.js:376`). Undo keeps the currency now chosen: the menu is a page
+setting, not part of a view (fixed in v5; it used to bring back the old currency).
 
 ## Steps
 
-1. The pickers and sort button call `change` with a new spec (`app.js:340`-`app.js:349`); chart buttons and filter chips do the same from inside `exploreView`.
-2. `change` pushes the old spec (keeping 50) and redraws (`app.js:95`).
-3. `exploreView` fills the pickers, runs `explore()` and draws bars, columns, line, table or a number (`app.js:100`).
-4. A tapped mark opens `#markSheet`; "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:210`, `app.js:218`, `app.js:351`).
-5. Undo pops the stack (`app.js:350`).
+1. The pickers and sort button call `change` with a new spec (`app.js:379`-`app.js:388`); chart buttons and filter chips do the same from inside `exploreView`.
+2. `change` pushes the old spec (keeping 50) and redraws (`app.js:102`).
+3. `exploreView` fills the pickers, runs `explore()` and draws bars, columns, line, table or a number (`app.js:107`).
+4. A tapped mark opens `#markSheet`; "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:217`, `app.js:225`, `app.js:391`).
+5. Undo pops the stack and keeps the current currency (`app.js:390`).
 
 ## If you change this
 

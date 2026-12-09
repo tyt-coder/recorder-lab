@@ -24,9 +24,9 @@ trusting an answer blindly.
 
 ## Steps
 
-1. Submitting the form or tapping an example calls `askQuestion` (`app.js:237`).
+1. Submitting the form or tapping an example calls `askQuestion` (`app.js:275`).
 2. `ask()` runs `parseQuestion`, then `answer` and `understood` (`lib/ask.js:148`).
-3. The card is drawn at the top of the answers list; refusals get the warning style (`app.js:236`).
+3. The card is drawn at the top of the answers list; refusals get the warning style (`app.js:274`).
 
 ## If you change this
 

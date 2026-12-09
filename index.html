@@ -43,6 +43,10 @@
   <section data-page="overview" hidden>
     <p class="banner" id="sampleBanner" hidden>Showing made-up sample data. <button type="button" class="link" data-action="data">Open your backup</button></p>
     <div class="tiles" id="forecast"></div>
+    <div id="monthWhy"></div>
+    <h2>Worth a look</h2>
+    <div class="insights" id="topInsights"></div>
+    <button type="button" class="button wide" id="allInsights">All insights</button>
     <h2>Spending by month</h2>
     <div class="card"><svg id="monthChart" class="chart" role="img" aria-label="Spending by month"></svg></div>
     <p class="fine" id="asOfNote"></p>
@@ -70,12 +74,12 @@
   </section>
 
   <section data-page="insights" hidden>
-    <h2>Unusual this month</h2>
-    <p class="fine">Categories well above their usual level, comparing the same dates (1st to today) with the median of the previous 6 months.</p>
-    <ul class="list" id="unusual"></ul>
-    <h2>Looks regular</h2>
-    <p class="fine">Expenses that repeat weekly, monthly or yearly at a steady amount but aren't set up as recurring in Recorder.</p>
-    <ul class="list" id="regulars"></ul>
+    <h2>What changed</h2>
+    <p class="fine">Patterns found in your spending, most money a month first. Each one links to the data behind it.</p>
+    <div class="insights" id="alerts"></div>
+    <h2 id="factsTitle">How your spending is built</h2>
+    <div class="insights" id="facts"></div>
+    <div class="card note" id="skippedBox" hidden><p class="fine">Waiting for more history:</p><ul class="fine" id="skipped"></ul></div>
   </section>
 
   <section data-page="ask" hidden>

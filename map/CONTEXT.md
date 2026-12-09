@@ -29,7 +29,7 @@ These point into the repo and break silently, since nothing inside names them:
 ## Keeping it current
 
 After changing code, update the cards that cite it (or set `status: stale`), then from the repo root run
-`python3 -I map/_tools/index.py objects/data objects/parsers objects/explore objects/app processes`
+`python3 -I map/_tools/index.py objects/data objects/parsers objects/explore objects/insights objects/app processes`
 and `python3 -I map/_tools/links.py .`. Indexes are generated; never edit `_index.md` by hand.
 
 The map follows the ICM method (Van Clief & McDermott, arXiv:2603.16021); `_tools/` and `_templates/`

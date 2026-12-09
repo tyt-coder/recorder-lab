@@ -6,7 +6,7 @@ Two card types, no others. A new card is a copy of its template in `map/_templat
 
 ```yaml
 type: object
-cluster: data | parsers | explore | app
+cluster: data | parsers | explore | insights | app
 universe: live | leftover | ghost
 status: stub | verified | stale
 verified: 2026-12-09 @ 377f2fa   # date and commit; only with status verified

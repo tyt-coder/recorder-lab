@@ -36,15 +36,15 @@ rather than being guessed silently.
 
 ## If you change this
 
-- **Hits:** the entry eval cases ([eval-cases](eval-cases.md)); `tests/parsers.test.js`; the Add form (`app.js:263`); adding a field also hits [drafts-csv](../app/drafts-csv.md).
+- **Hits:** the entry eval cases ([eval-cases](eval-cases.md)); `tests/parsers.test.js`; the Add form (`app.js:301`); adding a field also hits [drafts-csv](../app/drafts-csv.md).
 - **Does not hit:** Ask or [periods](../data/periods.md) (only `monthIndex` is shared).
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `app.js` `draftFromText()` | reads (`app.js:263`) |
-| `eval/score.js` | scores `parseEntry` (`eval/score.js:20`) |
+| `app.js` `draftFromText()` | reads (`app.js:301`) |
+| `eval/score.js` | scores `parseEntry` (`eval/score.js:22`) |
 
 ## See
 

@@ -1,11 +1,12 @@
 // Recorder Lab in the browser. The backup is read here and kept only in this browser's IndexedDB;
 // nothing is sent anywhere. Logic lives in lib/; this file only draws and wires up the page.
-import {monthForecast,monthlyTotals,recurringCandidates,unusualGroups} from './lib/analysis.js'
+import {monthlyTotals} from './lib/analysis.js'
 import {ask,EXAMPLES} from './lib/ask.js'
 import {draftsCSV} from './lib/csv.js'
 import {localToday,monthKeys,monthLabel,monthOf,monthStart,parts,rangeLabel,shiftMonth} from './lib/dates.js'
 import {DIMENSIONS,MEASURES,PERIODS,addFilter,chartOf,chartsFor,defaultSpec,explore,filterLabel,removeFilter,sortOf} from './lib/explore.js'
 import {parseEntry} from './lib/entry.js'
+import {insights as findInsights} from './lib/insights.js'
 import {BackupError,loadBackup} from './lib/load.js'
 import {vocabulary} from './lib/match.js'
 import {decimal,format,parseAmount} from './lib/money.js'
@@ -50,14 +51,20 @@ function use(text,{sample = false} = {}) {
 const useSample = () => use(JSON.stringify(sampleBackup(state.asOf)),{sample:true})
 
 // ---------- Overview ----------
+// This month and why: where it is heading, what drove it, and the few insights most worth a look.
 function overview() {
   $('#sampleBanner').hidden = !state.sample
-  const f = monthForecast(state.book.expenses,state.currency,state.asOf)
-  const diff = f.projected-f.typical
+  const found = findInsights(state.book,state.currency,state.asOf), f = found.forecast
+  const range = f.enough ? `Between ${decimal(f.low,state.currency)} and ${decimal(f.high,state.currency)}` : 'Needs 3 complete months of history'
   $('#forecast').replaceChildren(
     tile('Spent this month',money(f.soFar),`Day ${f.day} of ${f.days}`),
-    tile('On pace for',money(f.projected),f.typical ? `${money(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'} typical` : 'Not enough history yet',diff > 0 && f.typical ? 'up' : 'down'),
-    tile('Typical month',money(f.typical),'Median of the 6 months before'))
+    tile('Month end, likely',f.enough ? money(f.likely) : '—',range,f.enough && f.likely > f.typical ? 'up' : null),
+    tile('Typical month',f.enough ? money(f.typical) : '—',f.enough ? `Median of the last ${f.months} complete months` : 'Not enough history yet'))
+  $('#monthWhy').replaceChildren(...(found.month ? [insightCard(found.month)] : []))
+  const top = found.alerts.slice(0,3)
+  $('#topInsights').replaceChildren(...(top.length ? top.map(i=>insightCard(i,{compact:true})) : [el('p',{className:'fine',textContent:'Nothing stands out right now.'})]))
+  $('#allInsights').hidden = !found.alerts.length && !found.facts.length
+  $('#allInsights').textContent = `All insights (${found.alerts.length+found.facts.length})`
   const first = state.book.expenses.reduce((m,e)=>e.date < m ? e.date : m,state.asOf)
   const months = monthKeys(monthOf(first) > shiftMonth(monthOf(state.asOf),-11) ? monthOf(first) : shiftMonth(monthOf(state.asOf),-11),monthOf(state.asOf))
   barChart($('#monthChart'),monthlyTotals(state.book.expenses,state.currency,months))
@@ -221,15 +228,46 @@ function markFilter(exclude) {
 }
 
 // ---------- Insights ----------
+// The full feed: what changed (ranked by money a month at stake), then how spending is built.
 function insights() {
-  const unusual = unusualGroups(state.book.expenses,state.currency,state.asOf)
-  $('#unusual').replaceChildren(...(unusual.length ? unusual.map(u=>el('li',{},
-    el('span',{className:'name',textContent:u.group}),el('span',{className:'amount',textContent:money(u.amount)}),
-    el('span',{className:'meta',textContent:u.times ? `${u.times.toFixed(1)}× the usual ${money(u.usual)}` : 'New this month: usually nothing by now'}))) : [el('li',{className:'empty',textContent:'Nothing unusual this month.'})]))
-  const regular = recurringCandidates(state.book.expenses,state.currency,state.book.recurring.map(r=>r.name))
-  $('#regulars').replaceChildren(...(regular.length ? regular.map(r=>el('li',{},
-    el('span',{className:'name',textContent:r.name}),el('span',{className:'amount',textContent:money(r.typical)}),
-    el('span',{className:'meta',textContent:`${r.frequency} · ${r.count} times · last ${rangeLabel(r.last,r.last)} · ${r.category}`}))) : [el('li',{className:'empty',textContent:'No regular expenses found that aren\'t already recurring.'})]))
+  const found = findInsights(state.book,state.currency,state.asOf)
+  $('#alerts').replaceChildren(...(found.alerts.length ? found.alerts.map(i=>insightCard(i)) : [el('p',{className:'fine',textContent:'Nothing has changed enough to flag.'})]))
+  $('#facts').replaceChildren(...found.facts.map(i=>insightCard(i)))
+  $('#factsTitle').hidden = !found.facts.length
+  $('#skipped').replaceChildren(...found.skipped.map(s=>el('li',{textContent:`${s.detector}: ${s.reason}.`})))
+  $('#skippedBox').hidden = !found.skipped.length
+}
+
+// One insight: what it says, a small chart of the evidence, how it was found, and a way into Explore.
+function insightCard(i,{compact = false} = {}) {
+  return el('article',{className:`card insight ${i.direction}`},
+    el('h3',{textContent:i.title}),el('p',{className:'detail',textContent:i.detail}),
+    !compact && i.chart?.values.some(v=>v) ? miniChart(i.chart) : null,
+    !compact ? el('details',{className:'method'},el('summary',{textContent:'How this was found'}),el('p',{textContent:i.method})) : null,
+    el('button',{type:'button',className:'link explore-link',textContent:'Explore the data →',onclick:()=>openInExplore(i.view)}))
+}
+function miniChart({type,labels,values,highlight}) {
+  const w = 320, h = 86, top = 6, bottom = 16, side = 4
+  const svg = svgNode('svg',{viewBox:`0 0 ${w} ${h}`,class:'mini',role:'img','aria-label':labels.map((l,k)=>`${l} ${money(values[k])}`).join(', ')})
+  // Bars start at zero; a line shows change, so it spans only its own values.
+  const floor = type === 'line' ? Math.min(...values) : 0, max = Math.max(...values,floor), min = Math.min(...values,floor), span = max-min || 1, y = v => top+(h-top-bottom)*(max-v)/span
+  const step = (w-2*side)/values.length
+  if (type === 'line') {
+    const x = k => side+step*(k+0.5), points = values.map((v,k)=>`${x(k)},${y(v)}`).join(' ')
+    svg.append(svgNode('polyline',{points,class:'mini-line'}),svgNode('circle',{cx:x(values.length-1),cy:y(values.at(-1)),r:3,class:'mini-dot'}))
+  } else values.forEach((v,k)=>{
+    const bh = Math.max(Math.abs(y(v)-y(0)),1)
+    svg.append(svgNode('rect',{x:side+step*k+step*0.15,y:y(Math.max(v,0)),width:step*0.7,height:bh,rx:2,class:[highlight].flat().includes(k) ? 'mini-bar on' : 'mini-bar'}))
+  })
+  if (type !== 'line' && min < 0) svg.append(svgNode('line',{x1:side,x2:w-side,y1:y(0),y2:y(0),class:'mini-base'}))
+  const every = Math.ceil(labels.length/6)
+  labels.forEach((l,k)=>{ if (k % every === 0 || k === labels.length-1) svg.append(svgNode('text',{x:side+step*(k+0.5),y:h-3,class:'axis'},l.length > 12 ? l.slice(0,11)+'…' : l)) })
+  return svg
+}
+function openInExplore(view) {
+  state.page = 'explore'
+  change({...defaultSpec(state.currency),...view})
+  render(); scrollTo(0,0)
 }
 
 // ---------- Ask ----------
@@ -337,6 +375,7 @@ $('#forget').addEventListener('click',async()=>{
 $('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); render() })
 $('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
 for (const b of $$('#tabs button')) b.addEventListener('click',()=>{ state.page = b.dataset.page; render(); scrollTo(0,0) })
+$('#allInsights').addEventListener('click',()=>{ state.page = 'insights'; render(); scrollTo(0,0) })
 $('#xRows').addEventListener('change',()=>change({...state.spec,rows:$('#xRows').value || null,sort:null,chart:null}))
 $('#xMeasure').addEventListener('change',()=>change({...state.spec,measure:$('#xMeasure').value}))
 $('#xPeriod').addEventListener('change',()=>{
@@ -347,7 +386,8 @@ for (const input of [$('#xStart'),$('#xEnd')]) input.addEventListener('change',(
   if ($('#xStart').value && $('#xEnd').value) change({...state.spec,period:{start:$('#xStart').value,end:$('#xEnd').value}})
 })
 $('#xSort').addEventListener('click',()=>change({...state.spec,sort:sortOf(state.spec) === 'value' ? 'natural' : 'value'}))
-$('#xUndo').addEventListener('click',()=>{ if (state.history.length) { state.spec = state.history.pop(); exploreView() } })
+// The currency is a page setting, not part of a view's history: undo keeps the one now chosen.
+$('#xUndo').addEventListener('click',()=>{ if (state.history.length) { state.spec = {...state.history.pop(),currency:state.currency}; exploreView() } })
 $('#markKeep').addEventListener('click',()=>markFilter(false))
 $('#markExclude').addEventListener('click',()=>markFilter(true))
 $('#askForm').addEventListener('submit',event=>{ event.preventDefault(); const text = $('#askInput').value.trim(); if (text) { askQuestion(text); $('#askInput').value = '' } })

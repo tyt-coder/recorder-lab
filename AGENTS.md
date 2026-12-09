@@ -35,4 +35,4 @@ The app's files stay at these paths: the live site, the offline cache list and i
 - Test: `node --test`
 - Eval: `node eval/run.js` (add `--json` for machine-readable output)
 - Map links: `python3 -I map/_tools/links.py .`
-- Map indexes: `python3 -I map/_tools/index.py objects/data objects/parsers objects/explore objects/app processes`
+- Map indexes: `python3 -I map/_tools/index.py objects/data objects/parsers objects/explore objects/insights objects/app processes`

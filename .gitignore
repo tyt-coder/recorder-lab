@@ -5,3 +5,5 @@ __pycache__/
 data/
 recorder-*.json
 recorder-*.csv
+# The map's cards about data are documentation, not exports.
+!map/objects/data/

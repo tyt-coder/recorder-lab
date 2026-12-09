@@ -38,15 +38,15 @@ Ask refuses with a reason instead of answering for everything: a wrong total tha
 
 ## If you change this
 
-- **Hits:** the question eval cases ([eval-cases](eval-cases.md)); answer wording in `tests/parsers.test.js`; the Ask page (`app.js:237`).
+- **Hits:** the question eval cases ([eval-cases](eval-cases.md)); answer wording in `tests/parsers.test.js`; the Ask page (`app.js:275`).
 - **Does not hit:** Add, Explore, Overview.
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `app.js` `askQuestion()` | reads (`app.js:237`) |
-| `eval/score.js` | scores `parseQuestion` (`eval/score.js:13`) |
+| `app.js` `askQuestion()` | reads (`app.js:275`) |
+| `eval/score.js` | scores `parseQuestion` (`eval/score.js:15`) |
 
 ## See
 

@@ -4,6 +4,8 @@ import {parseEntry} from '../lib/entry.js'
 import {loadBackup} from '../lib/load.js'
 import {vocabulary} from '../lib/match.js'
 import {sampleBackup} from '../lib/sample.js'
+import {insights} from '../lib/insights.js'
+import * as plants from './insight-cases.js'
 import {TODAY,entries,heldOutEntries,heldOutQuestions,questions} from './cases.js'
 
 const book = loadBackup(JSON.stringify(sampleBackup(TODAY))), vocab = vocabulary(book)
@@ -43,3 +45,19 @@ export const evaluate = () => ({
   'questions (dev)':score(questions,questionFields),'questions (held out)':score(heldOutQuestions,questionFields),
   'entries (dev)':score(entries,entryFields),'entries (held out)':score(heldOutEntries,entryFields)
 })
+
+// Insights: for each seed, the share of planted patterns found (an alert of the same kind, key and
+// direction) and the alerts that match no plant, on the planted sample and on the quiet one.
+export function scoreInsights(seeds) {
+  const misses = [], falseAlarms = []
+  let found = 0
+  const same = (a,p) => a.kind === p.kind && a.key === p.key && a.direction === p.direction
+  for (const seed of seeds) {
+    const alerts = book => insights(loadBackup(JSON.stringify(book)),'MYR',plants.TODAY).alerts
+    const planted = alerts(sampleBackup(plants.TODAY,14,seed)), quiet = alerts(sampleBackup(plants.TODAY,14,seed,{plant:false}))
+    for (const p of plants.planted) if (planted.some(a=>same(a,p))) found++; else misses.push(`seed ${seed}: missed ${p.kind} ${p.key} (${p.why})`)
+    for (const a of planted) if (!plants.planted.some(p=>same(a,p))) falseAlarms.push(`seed ${seed}: ${a.title}`)
+    for (const a of quiet) falseAlarms.push(`seed ${seed}, quiet: ${a.title}`)
+  }
+  return {plants:seeds.length*plants.planted.length,found,misses,falseAlarms}
+}

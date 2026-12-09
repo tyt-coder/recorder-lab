@@ -1,0 +1,23 @@
+---
+type: process
+cluster: insights
+universe: live
+status: verified
+verified: 2026-12-09 @ v5
+description: from an open book to Overview's forecast and cards, the Insights feed, and an insight opened in Explore
+---
+
+# Read insights
+
+## Steps
+
+1. Overview and Insights call `insights(book,currency,asOf)` each time they draw (`app.js:57`, `app.js:233`).
+2. Overview shows spent so far, the likely month end with its range, and the typical month, or "Not enough history yet" (`app.js:55`).
+3. The drivers card says what moved this month; "Worth a look" shows the top 3 alerts by money a month.
+4. Insights lists every alert, then facts, then detectors waiting for more history (`app.js:232`).
+5. "Explore the data" applies the insight's `view` over a fresh spec and opens Explore; Undo goes back (`app.js:267`).
+
+## Hits / Does not hit
+
+- **Hits:** [engine](../objects/insights/engine.md), [view](../objects/explore/view.md), [page](../objects/app/page.md).
+- **Does not hit:** storage; nothing leaves the browser.

@@ -6,4 +6,5 @@
 - [build-a-view](build-a-view.md) - each pick or tap in Explore makes a new view, pushes the old one for undo, and redraws (verified)
 - [change-a-parser](change-a-parser.md) - how Ask or Add learns new wording - a labelled case first, a general rule, both eval scores reported (verified)
 - [open-backup](open-backup.md) - a backup file (or the sample) becomes the book every page reads, and is kept on this device (verified)
+- [Read insights](read-insights.md) - from an open book to Overview's forecast and cards, the Insights feed, and an insight opened in Explore (verified)
 - [release](release.md) - ship a change - bump the cache, test, check in a browser, push main, confirm the live site serves it (verified)

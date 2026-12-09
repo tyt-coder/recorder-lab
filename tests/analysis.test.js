@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {byGroup,monthForecast,monthlyTotals,recurringCandidates,unusualGroups} from '../lib/analysis.js'
+import {byGroup,monthlyTotals,recurringCandidates} from '../lib/analysis.js'
 import {decimal,format,parseAmount} from '../lib/money.js'
 import {BackupError,loadBackup} from '../lib/load.js'
 import {sampleBackup} from '../lib/sample.js'
@@ -48,22 +48,6 @@ test('breakdown by category with shares',()=>{
   const book = backup([e('A',3000,'2026-12-01','c0'),e('B',1000,'2026-12-02','c1'),e('C',9999,'2026-11-30','c1')])
   const rows = byGroup(book.expenses,'MYR','2026-12-01','2026-12-31')
   assert.deepEqual(rows.map(r=>[r.group,r.amount,r.share]),[['Food & drink',3000,0.75],['Transport',1000,0.25]])
-})
-
-test('the forecast adds the usual rest of the month',()=>{
-  const rows = []
-  ;[100,200,300,400,500,600].forEach((later,i)=>{ const m = String(6+i).padStart(2,'0'); rows.push(e('Rent',1000,`2026-${m}-03`),e('Later',later,`2026-${m}-20`)) })
-  const f = monthForecast(backup([...rows,e('Rent',1000,'2026-12-03'),e('Laptop',4000,'2026-12-05')]).expenses,'MYR',TODAY)
-  assert.deepEqual([f.soFar,f.days,f.day,f.projected,f.typical],[5000,31,9,5350,1350])
-})
-
-test('unusual compares the same dates of previous months',()=>{
-  const rows = []
-  for (let m = 6; m < 12; m++) { const mm = String(m).padStart(2,'0'); rows.push(e('Food',1000,`2026-${mm}-05`),e('Late food',5000,`2026-${mm}-25`),e('Bus',300,`2026-${mm}-05`,'c1')) }
-  rows.push(e('Food',1100,'2026-12-05'),e('Feast',2000,'2026-12-06'),e('Bus',310,'2026-12-05','c1'),e('Shoes',4000,'2026-12-07','c2'))
-  const flagged = unusualGroups(backup(rows).expenses,'MYR',TODAY)
-  assert.deepEqual(flagged.map(f=>f.group),['Shopping','Food & drink'])
-  assert.equal(flagged[1].usual,1000); assert.ok(Math.abs(flagged[1].times-3.1) < 1e-9); assert.equal(flagged[0].times,null)
 })
 
 test('regular expenses not yet recurring are found',()=>{

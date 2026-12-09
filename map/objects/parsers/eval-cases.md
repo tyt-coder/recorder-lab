@@ -22,7 +22,7 @@ cases were written after tuning and are never tuned on; without them, a 100% dev
 - Fixed date: `TODAY = '2026-12-09'`. `eval/cases.js:4`
 - Dev: `questions` (62) `eval/cases.js:11`, `entries` (50) `eval/cases.js:77`.
 - Held out: `heldOutQuestions` (29), `heldOutEntries` (26), with the rule that keeps them honest. `eval/cases.js:130`
-- Scoring: per field, cases fully right, and every miss, on the sample book. `eval/score.js:25`, `eval/score.js:9`
+- Scoring: per field, cases fully right, and every miss, on the sample book. `eval/score.js:27`, `eval/score.js:11`
 - Gate: `tests/eval.test.js` fails `node --test` on any dev miss; held-out is only reported by `node eval/run.js`.
 - Scores at 377f2fa: dev 62/62 and 50/50; held out 27/29 and 24/26.
 
