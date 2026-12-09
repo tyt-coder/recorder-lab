@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Your exports never go into the repository.
+data/
+recorder-*.json
+recorder-*.csv

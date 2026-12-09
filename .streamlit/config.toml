@@ -1,0 +1,6 @@
+# Keep everything on this computer: no usage statistics, and listen on this machine only.
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"
