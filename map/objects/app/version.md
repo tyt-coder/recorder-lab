@@ -22,7 +22,7 @@ running; Settings compares it with the server's `sw.js` to see if a newer one ex
 
 - `VERSION` and `RELEASES` (newest first, one entry per release). `lib/version.js:3`
 - Settings: version, "Check for updates" (fetches `sw.js`, then `registration.update()`, then offers Reload), version history. `app.js:379`, `app.js:390`
-- When a new service worker takes over an open page, a toast says to reload. `app.js:545`
+- When a new service worker takes over an open page, a toast says to reload. `app.js:554`
 
 ## Connected to
 

@@ -1,5 +1,5 @@
 // Offline after the first visit: the app's own files are cached; nothing else is ever fetched.
-const cacheName = 'recorder-lab-v7'
+const cacheName = 'recorder-lab-v8'
 const assets = ['./','index.html','style.css','app.js','manifest.webmanifest','icon.svg','icon-180.png','icon-512.png',
   'lib/analysis.js','lib/ask.js','lib/csv.js','lib/dates.js','lib/entry.js','lib/explore.js','lib/insights.js','lib/stats.js','lib/accounts.js','lib/version.js','lib/load.js','lib/match.js','lib/money.js','lib/periods.js','lib/sample.js']
 

@@ -29,7 +29,7 @@ without forgetting a choice the person made on purpose.
 - `drill(spec,row)`: the next level down (a group's names, a year's months, a month's or week's days, a weekday's hours), or `null`. Time drills set the period rather than a filter, so the days stay gap-filled. `lib/explore.js:153`
 - `expensesOf(book,spec,today,{row,column})`: the expenses behind a view, row or cell, newest first; they add up to what was tapped. `lib/explore.js:168`
 - `specFromQuery(query)`: an Ask query as a view of the same expenses (tested on every dev question). `lib/explore.js:177`
-- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:19`, `app.js:140`); reset on a new file and on Forget (`app.js:50`, `app.js:504`).
+- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:19`, `app.js:140`); reset on a new file and on Forget (`app.js:50`, `app.js:511`).
 
 ## Connected to
 

@@ -27,7 +27,7 @@ means filters can't point at names the new file doesn't have.
 2. `use(text)` runs `loadBackup`, refusing a bad file with its message (`app.js:493`, `app.js:44`).
 3. `use` builds the vocabulary, keeps or picks the currency, resets the Explore view and history (`app.js:46`-`app.js:50`).
 4. The text is saved to IndexedDB (`app.js:494`).
-5. On the next start the saved text goes through step 2 again (`app.js:548`). "Try sample data" enters at step 2 with the sample (`app.js:53`).
+5. On the next start the saved text goes through step 2 again (`app.js:557`). "Try sample data" enters at step 2 with the sample (`app.js:53`).
 
 ## If you change this
 

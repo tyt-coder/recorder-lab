@@ -26,21 +26,22 @@ the made-up sample data first.
   you kept, month by month) and **net worth** (cash and investments, the last year month by month, and
   each investment's gain, with a note when its value update is due in Recorder). Balances follow
   Recorder's own rules, so they match its Accounts tab.
+- **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
+  price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
+  what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
+  shows its evidence, how it was found, and opens the data behind it in Explore.
 - **Explore**: build your own view, like a pivot table. Pick the rows (category, payment type, account,
   name, year, month, week, day, weekday or hour), the measure (spent, count or average per expense) and
   the period, then switch between bars, columns, a line and a table. **Split by** a second field (say,
   category by payment, or weekday by hour) to see stacked bars or a heatmap. Tap any bar, point, row or
   cell to open the level below (a category's names, a month's days), see the expenses behind it, or keep
   only it or leave it out; filters show as chips you can tap to remove, and Undo steps back.
-- **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
-  price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
-  what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
-  shows its evidence, how it was found, and opens the data behind it in Explore.
-- **Settings** (the gear): the version you are running, a check for updates, and the version history.
 - **Ask**: questions in plain words, like "food this month vs last month" or "top 3 categories in March".
   Any answer opens in Explore to keep digging.
-- **Add**: type expenses like "grab 12.50 yesterday e-wallet", check the draft, and export a CSV that
-  Recorder imports (**Settings › Backup & data › Import CSV**).
+- **Settings** (the gear): the version you are running, a check for updates, and the version history.
+- **Add expenses for Recorder** (in the data sheet, the cylinder in the header): type expenses like
+  "grab 12.50 yesterday e-wallet", check the draft, and export a CSV that Recorder imports
+  (**Settings › Backup & data › Import CSV**). The button shows how many drafts are waiting.
 
 One currency at a time: amounts in different currencies are never added together. Amounts are the cost
 after any reimbursement received, as in Recorder's Analytics.

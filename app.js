@@ -497,8 +497,15 @@ async function openFile(input) {
 
 for (const input of $$('.file-input')) input.addEventListener('change',()=>openFile(input))
 for (const b of $$('[data-action=sample]')) b.addEventListener('click',()=>{ useSample(); $('#dataSheet').close() })
-for (const b of $$('[data-action=data]')) b.addEventListener('click',()=>$('#dataSheet').showModal())
-$('#dataButton').addEventListener('click',()=>{ $('#asOf').value = state.asOf; $('#dataSheet').showModal() })
+// The data sheet, always opened through here so what it shows is current.
+function openDataSheet() {
+  $('#asOf').value = state.asOf
+  $('#openAdd').hidden = !state.book
+  $('#openAdd').textContent = 'Add expenses for Recorder'+(state.drafts.length ? ` (${state.drafts.length} waiting)` : '')
+  $('#dataSheet').showModal()
+}
+for (const b of $$('[data-action=data]')) b.addEventListener('click',openDataSheet)
+$('#dataButton').addEventListener('click',openDataSheet)
 $('#forget').addEventListener('click',async()=>{
   if (!confirm('Forget the backup stored in this browser? Your data in Recorder is not touched.')) return
   await forgetBackup(); Object.assign(state,{book:null,vocab:null,spec:null,history:[],drafts:[]}); $('#answers').replaceChildren(); drafts(); render(); $('#dataSheet').close()
@@ -507,10 +514,12 @@ $('#forget').addEventListener('click',async()=>{
 $('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); render() })
 $('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
 for (const b of $$('#tabs button')) b.addEventListener('click',()=>{ state.page = b.dataset.page; render(); scrollTo(0,0) })
+// Add isn't a tab: it is about getting data into Recorder, so it opens from the data sheet.
+$('#openAdd').addEventListener('click',()=>{ $('#dataSheet').close(); state.page = 'add'; render(); scrollTo(0,0) })
 $('#settingsButton').addEventListener('click',()=>{ state.page = state.page === 'settings' ? 'overview' : 'settings'; render(); scrollTo(0,0) })
 $('#checkUpdate').addEventListener('click',checkForUpdate)
 $('#reload').addEventListener('click',()=>location.reload())
-$('#openData').addEventListener('click',()=>{ $('#asOf').value = state.asOf; $('#dataSheet').showModal() })
+$('#openData').addEventListener('click',openDataSheet)
 $('#allInsights').addEventListener('click',()=>{ state.page = 'insights'; render(); scrollTo(0,0) })
 $('#xRows').addEventListener('change',()=>change({...state.spec,rows:$('#xRows').value || null,sort:null,chart:null}))
 $('#xMeasure').addEventListener('change',()=>change({...state.spec,measure:$('#xMeasure').value}))

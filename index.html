@@ -130,6 +130,7 @@
   </section>
 
   <section data-page="add" hidden>
+    <p class="fine">Type expenses here, then export them as a CSV that Recorder imports. Nothing is added to Recorder until you import it there.</p>
     <form id="entryForm" class="ask-form">
       <input id="entryInput" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" placeholder="grab 12.50 yesterday e-wallet" aria-label="Expense">
     </form>
@@ -160,11 +161,10 @@
 </main>
 
 <nav id="tabs" aria-label="Pages" hidden>
-  <button type="button" data-page="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</button>
-  <button type="button" data-page="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>Explore</button>
+  <button type="button" data-page="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</button>
   <button type="button" data-page="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 6l2 2M19 6l-2 2M8 15a4 4 0 1 1 8 0c0 1.5-1 2.5-1.5 3h-5C9 17.5 8 16.5 8 15zM10 21h4"/></svg>Insights</button>
+  <button type="button" data-page="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>Explore</button>
   <button type="button" data-page="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask</button>
-  <button type="button" data-page="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
 </nav>
 
 <dialog id="dataSheet" class="sheet">
@@ -173,6 +173,7 @@
   <div class="actions column">
     <label class="button primary">Open backup<input type="file" accept="application/json,.json" class="file-input" hidden></label>
     <button type="button" class="button" data-action="sample">Use sample data</button>
+    <button type="button" class="button" id="openAdd">Add expenses for Recorder</button>
     <button type="button" class="button danger" id="forget">Forget my backup</button>
   </div>
   <label class="as-of">Look at the data as of <input type="date" id="asOf"></label>
