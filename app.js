@@ -5,7 +5,7 @@ import {monthlyTotals} from './lib/analysis.js'
 import {ask,EXAMPLES} from './lib/ask.js'
 import {draftsCSV} from './lib/csv.js'
 import {addDays,localToday,monthKeys,monthLabel,monthOf,monthStart,parts,rangeLabel,shiftMonth} from './lib/dates.js'
-import {DIMENSIONS,MEASURES,PERIODS,addFilter,chartOf,chartsFor,defaultSpec,explore,filterLabel,removeFilter,sortOf} from './lib/explore.js'
+import {DIMENSIONS,MEASURES,OTHER,PERIODS,SPLITS,addFilter,chartOf,chartsFor,defaultSpec,drill,drillLabel,expensesOf,explore,filterLabel,removeFilter,sortOf,specFromQuery,splitOf} from './lib/explore.js'
 import {parseEntry} from './lib/entry.js'
 import {insights as findInsights} from './lib/insights.js'
 import {BackupError,loadBackup} from './lib/load.js'
@@ -132,7 +132,7 @@ const svgNode = (tag,attrs = {},text) => { const n = document.createElementNS(ns
 const count = n => new Intl.NumberFormat('en').format(n)
 const valueText = v => MEASURES[state.spec.measure].money ? money(v) : count(v)
 const expenses = n => `${count(n)} expense${n === 1 ? '' : 's'}`
-const CHART_NAMES = {bars:'Bars',columns:'Columns',line:'Line',table:'Table',number:'Number'}
+const CHART_NAMES = {bars:'Bars',columns:'Columns',line:'Line',table:'Table',number:'Number',stacked:'Stacked',heatmap:'Heatmap'}
 const SHOW = 100
 
 // A new view goes on the undo stack. Views hold no data, only the choices.
@@ -144,6 +144,8 @@ function change(spec) {
 function exploreView() {
   const spec = state.spec
   fill($('#xRows'),[['','Total only'],...Object.entries(DIMENSIONS).map(([k,d])=>[k,d.label])],spec.rows ?? '')
+  fill($('#xSplit'),[['','None'],...SPLITS.filter(k=>k !== spec.rows).map(k=>[k,DIMENSIONS[k].label])],splitOf(spec) ?? '')
+  $('#xSplit').disabled = !spec.rows
   fill($('#xMeasure'),Object.entries(MEASURES).map(([k,m])=>[k,m.label]),spec.measure)
   const custom = typeof spec.period === 'object'
   fill($('#xPeriod'),[...PERIODS.map(p=>[p,p[0].toUpperCase()+p.slice(1)]),['custom','Pick dates']],custom ? 'custom' : spec.period)
@@ -167,9 +169,11 @@ function exploreView() {
     : spec.measure === 'count' ? `${expenses(total.count)} · ${range}`
     : `${valueText(total.value)}${spec.measure === 'average' ? ' each on average' : ''} · ${expenses(total.count)} · ${range}`
   $('#xHint').hidden = !spec.rows || !total.count
+  $('#xShowAll').hidden = !total.count
+  $('#xShowAll').textContent = `Show the ${expenses(total.count)}`
   const view = $('#xView')
   if (!total.count) return view.replaceChildren()
-  view.replaceChildren(({number:numberView,bars:barsView,columns:columnsView,line:lineView,table:tableView})[chart](result))
+  view.replaceChildren(({number:numberView,bars:barsView,columns:columnsView,line:lineView,table:splitOf(spec) ? splitTableView : tableView,stacked:stackedView,heatmap:heatmapView})[chart](result))
 }
 
 function numberView({total}) {
@@ -249,19 +253,84 @@ function lineView({rows}) {
   })
 }
 
-// A tapped bar, point or row: its numbers, and filters from it.
+// Split views: each column keeps its colour by position among the columns (the palette's fixed
+// order), and "Other" is grey. Text stays in the text colours; the swatch carries identity.
+const swatch = (columns,i) => columns[i].key === OTHER ? 'var(--s-other)' : `var(--s${i+1})`
+const legend = columns => el('ul',{className:'legend'},columns.map((c,i)=>el('li',{},el('span',{className:'dot',style:`background:${swatch(columns,i)}`}),c.label)))
+
+function stackedView({rows,columns}) {
+  const max = Math.max(...rows.map(r=>r.value),1)
+  return el('div',{},legend(columns),el('ul',{className:'bars'},rows.slice(0,SHOW).map(r=>{
+    const track = el('span',{className:'track stack'})
+    r.cells.forEach((c,i)=>{ if (c.value > 0) { const seg = el('span',{className:'seg',title:`${columns[i].label}: ${valueText(c.value)}`}); seg.style.cssText = `width:${c.value/max*100}%;background:${swatch(columns,i)}`; track.append(seg) } })
+    return el('li',{},el('button',{type:'button',className:'mark',onclick:()=>openMark(r)},
+      el('span',{className:'bar-head'},el('span',{className:'name',textContent:r.label}),el('span',{className:'amount',textContent:valueText(r.value)})),
+      track,el('span',{className:'meta',textContent:meta(r)})))
+  })),more(rows))
+}
+
+// Rows down, split columns across; shade is the value against the largest cell (one hue, light to dark).
+function heatmapView({rows,columns}) {
+  const shown = rows.slice(0,SHOW), max = Math.max(...shown.flatMap(r=>r.cells.map(c=>c.value)),1)
+  return el('div',{},el('div',{className:'card table-card'},el('table',{className:'heatmap'},
+    el('thead',{},el('tr',{},el('th',{}),columns.map(c=>el('th',{scope:'col',title:c.label,textContent:state.spec.split === 'hour' ? c.label.replace(':00','') : c.label.length > 6 ? c.label.slice(0,5)+'…' : c.label})))),
+    el('tbody',{},shown.map(r=>el('tr',{},el('th',{scope:'row',textContent:r.label}),r.cells.map((c,i)=>{
+      const td = el('td',{},el('button',{type:'button',className:'cell','aria-label':`${r.label}, ${columns[i].label}: ${valueText(c.value)}`,title:`${r.label} · ${columns[i].label}: ${valueText(c.value)}`,
+        onclick:()=>openMark(r,i)}))
+      td.firstChild.style.setProperty('--heat',c.value ? Math.round(12+80*c.value/max)+'%' : '0%')
+      return td
+    })))))),
+    el('p',{className:'fine heat-key',textContent:`Darker is more. Largest cell: ${valueText(max)}.`}),more(rows))
+}
+
+function splitTableView({rows,columns}) {
+  return el('div',{},el('div',{className:'card table-card'},el('table',{className:'x-table'},
+    el('thead',{},el('tr',{},el('th',{textContent:DIMENSIONS[state.spec.rows].label}),columns.map(c=>el('th',{textContent:c.label})),el('th',{textContent:'Total'}))),
+    el('tbody',{},rows.slice(0,SHOW).map(r=>el('tr',{},
+      el('td',{},el('button',{type:'button',className:'link-cell',textContent:r.label,onclick:()=>openMark(r)})),
+      r.cells.map(c=>el('td',{textContent:c.value ? valueText(c.value) : '–'})),el('td',{textContent:valueText(r.value)})))))),more(rows))
+}
+
+// A tapped bar, point, row or cell: its numbers, then drill in, see its expenses, or filter on it.
 let marked = null
-function openMark(row) {
-  marked = row
-  const spec = state.spec
-  $('#markField').textContent = DIMENSIONS[spec.rows].label
-  $('#markLabel').textContent = row.label
-  $('#markValue').textContent = [spec.measure === 'count' ? null : valueText(row.value),meta(row)].filter(Boolean).join(' · ')
+function openMark(row,column = null) {
+  const spec = state.spec, columns = row.cells ? explore(state.book,spec,state.asOf).columns : null
+  const col = column === null ? null : columns[column], cell = column === null ? null : row.cells[column]
+  marked = {row,col}
+  $('#markField').textContent = DIMENSIONS[spec.rows].label+(col ? ' · '+DIMENSIONS[spec.split].label : '')
+  $('#markLabel').textContent = row.label+(col ? ' · '+col.label : '')
+  const shown = cell ?? row
+  $('#markValue').textContent = [spec.measure === 'count' ? null : valueText(shown.value),expenses(shown.count)].filter(Boolean).join(' · ')
+  // In a split view, a row's sheet lists its parts; each opens its own expenses.
+  $('#markParts').replaceChildren(...(!col && row.cells ? row.cells.map((c,i)=>c.count ? el('li',{},el('button',{type:'button',className:'part',onclick:()=>showExpenses(row,i)},
+    el('span',{className:'dot',style:`background:${swatch(columns,i)}`}),
+    el('span',{className:'name',textContent:columns[i].label}),el('span',{className:'amount',textContent:valueText(c.value)}))) : null).filter(Boolean) : []))
+  const next = col ? null : drillLabel(spec)
+  $('#markDrill').hidden = !next || !drill(spec,row); $('#markDrill').textContent = `Open its ${next}`
+  $('#markShow').textContent = `Show ${shown.count === 1 ? 'the expense' : `the ${count(shown.count)} expenses`}`
+  $('#markKeep').hidden = $('#markExclude').hidden = !!col || row.key === OTHER
   $('#markSheet').showModal()
 }
 function markFilter(exclude) {
   $('#markSheet').close()
-  change(addFilter(state.spec,state.spec.rows,{key:marked.key,label:marked.label},exclude))
+  change(addFilter(state.spec,state.spec.rows,{key:marked.row.key,label:marked.row.label},exclude))
+}
+
+// The expenses behind the view, a row, or one cell of a split view, in a sheet.
+const LIST = 200
+function showExpenses(row = null,column = null) {
+  const spec = state.spec, columns = column === null ? null : explore(state.book,spec,state.asOf).columns
+  const list = expensesOf(state.book,spec,state.asOf,{row:row?.key ?? null,column:columns ? columns[column].key : null})
+  const total = list.reduce((n,e)=>n+e.net,0)
+  $('#listTitle').textContent = row ? row.label+(columns ? ' · '+columns[column].label : '') : 'This view'
+  $('#listTotal').textContent = `${money(total)} · ${expenses(list.length)}`
+  $('#listItems').replaceChildren(...list.slice(0,LIST).map(e=>el('li',{},
+    el('span',{className:'name',textContent:e.name}),el('span',{className:'amount',textContent:money(e.net)}),
+    el('span',{className:'meta',textContent:[rangeLabel(e.date,e.date)+(e.time ? ' '+e.time : ''),e.category,e.payment,e.account,
+      e.received ? `${money(e.received)} paid back` : null,e.note || null].filter(Boolean).join(' · ')}))))
+  $('#listMore').hidden = list.length <= LIST
+  $('#listMore').textContent = `Showing the newest ${LIST}. Filter or shorten the period to see the rest.`
+  $('#markSheet').close(); $('#listSheet').showModal()
 }
 
 // ---------- Insights ----------
@@ -348,6 +417,7 @@ function askQuestion(text) {
       })))
     }
     card.append(el('div',{className:'chips understood'},el('span',{className:'chips-label',textContent:'Understood as'}),r.chips.map(c=>el('span',{className:'chip',textContent:c}))))
+    card.append(el('button',{type:'button',className:'link explore-link',textContent:'Open in Explore →',onclick:()=>openInExplore(specFromQuery(r.query))}))
   }
   $('#answers').prepend(card)
 }
@@ -455,6 +525,10 @@ $('#xSort').addEventListener('click',()=>change({...state.spec,sort:sortOf(state
 // The currency is a page setting, not part of a view's history: undo keeps the one now chosen.
 $('#xUndo').addEventListener('click',()=>{ if (state.history.length) { state.spec = {...state.history.pop(),currency:state.currency}; exploreView() } })
 $('#markKeep').addEventListener('click',()=>markFilter(false))
+$('#markDrill').addEventListener('click',()=>{ $('#markSheet').close(); change(drill(state.spec,marked.row)) })
+$('#markShow').addEventListener('click',()=>showExpenses(marked.row,marked.col ? explore(state.book,state.spec,state.asOf).columns.indexOf(marked.col) : null))
+$('#xShowAll').addEventListener('click',()=>showExpenses())
+$('#xSplit').addEventListener('change',()=>change({...state.spec,split:$('#xSplit').value || null,chart:null}))
 $('#markExclude').addEventListener('click',()=>markFilter(true))
 $('#askForm').addEventListener('submit',event=>{ event.preventDefault(); const text = $('#askInput').value.trim(); if (text) { askQuestion(text); $('#askInput').value = '' } })
 $('#examples').append(...EXAMPLES.map(text=>el('button',{type:'button',className:'chip',textContent:text,onclick:()=>askQuestion(text)})))

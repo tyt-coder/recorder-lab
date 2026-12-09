@@ -23,9 +23,9 @@ The form between parsing and the list is the check that catches a wrong guess.
 
 ## Steps
 
-1. Each keystroke runs `parseEntry` and fills the form, listing what is missing (`app.js:357`, `app.js:361`).
-2. "Add to list" checks the amount and the account's currency, then pushes the draft (`app.js:372`, `app.js:379`).
-3. Export builds the CSV and opens the Share sheet, or downloads it (`app.js:392`).
+1. Each keystroke runs `parseEntry` and fills the form, listing what is missing (`app.js:427`, `app.js:431`).
+2. "Add to list" checks the amount and the account's currency, then pushes the draft (`app.js:442`, `app.js:449`).
+3. Export builds the CSV and opens the Share sheet, or downloads it (`app.js:462`).
 4. In Recorder: Settings › Backup & data › Import CSV.
 
 ## If you change this

@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-09 @ v6
+verified: 2026-12-09 @ v7
 entity: app.js
 description: the single page - five tabs, sheets, state and rendering; draws and wires, holds no logic
 ---
@@ -20,10 +20,10 @@ passes clicks back. The Content Security Policy in the markup is what enforces "
 ## Shape
 
 - Content Security Policy: `connect-src 'self'` and no outside scripts. `index.html:13`
-- Pages: welcome, then overview, explore, insights, ask, add, settings as `<section data-page>`. Settings opens from the gear in the header (`index.html:26`, `index.html:100`) and works before any backup is open. `index.html:36`-`index.html:130`
-- Bottom tabs (five) `index.html:161`; sheets `#dataSheet` `index.html:168` and `#markSheet` `index.html:180`.
-- `state` `app.js:19`; page titles `PAGES` `app.js:21`; `render()` `app.js:402`; `use(text)` loads a book `app.js:44`.
-- Sections by page: Overview `app.js:55`, Explore `app.js:129`, Insights `app.js:267`, Settings `app.js:310`, Ask `app.js:333`, Add `app.js:355`. Overview's money sections: `moneyView` `app.js:78`.
+- Pages: welcome, then overview, explore, insights, ask, add, settings as `<section data-page>`. Settings opens from the gear in the header (`index.html:26`, `index.html:102`) and works before any backup is open. `index.html:36`-`index.html:132`
+- Bottom tabs (five) `index.html:163`; sheets `#listSheet` (expenses behind a view) `index.html:195`, `#dataSheet` `index.html:170` and `#markSheet` `index.html:182`.
+- `state` `app.js:19`; page titles `PAGES` `app.js:21`; `render()` `app.js:472`; `use(text)` loads a book `app.js:44`.
+- Sections by page: Overview `app.js:55`, Explore `app.js:129`, Insights `app.js:336`, Settings `app.js:379`, Ask `app.js:402`, Add `app.js:425`. Overview's money sections: `moneyView` `app.js:78`.
 
 ## Connected to
 
@@ -34,7 +34,7 @@ passes clicks back. The Content Security Policy in the markup is what enforces "
 
 ## If you change this
 
-- **Hits:** a new or removed tab → `PAGES`, the nav in `index.html`, and the nav's 5-column grid (`style.css:105`); a new file → [offline-cache](offline-cache.md); a new outside request → blocked by the policy and against the [rules](../../../_meta/rules.md).
+- **Hits:** a new or removed tab → `PAGES`, the nav in `index.html`, and the nav's 5-column grid (`style.css:108`); a new file → [offline-cache](offline-cache.md); a new outside request → blocked by the policy and against the [rules](../../../_meta/rules.md).
 - **Does not hit:** `lib/` tests or the eval.
 
 ## Surfaces

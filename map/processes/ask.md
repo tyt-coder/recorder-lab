@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-09 @ 377f2fa
+verified: 2026-12-09 @ v7
 consumes: [../objects/parsers/question.md, ../objects/parsers/vocabulary.md, ../objects/data/periods.md]
 produces: []
 description: a typed question is parsed by rules and answered with text, bars and "Understood as" chips, or refused
@@ -24,13 +24,14 @@ trusting an answer blindly.
 
 ## Steps
 
-1. Submitting the form or tapping an example calls `askQuestion` (`app.js:335`).
+1. Submitting the form or tapping an example calls `askQuestion` (`app.js:404`).
 2. `ask()` runs `parseQuestion`, then `answer` and `understood` (`lib/ask.js:148`).
-3. The card is drawn at the top of the answers list; refusals get the warning style (`app.js:334`).
+3. The card is drawn at the top of the answers list; refusals get the warning style (`app.js:403`).
+4. "Open in Explore" turns the query into a view with `specFromQuery` and opens it, on the undo stack (`app.js:420`, `lib/explore.js:177`).
 
 ## If you change this
 
-- **Hits:** the question eval cases; see [change-a-parser](change-a-parser.md).
+- **Hits:** the question eval cases; see [change-a-parser](change-a-parser.md); `specFromQuery` and its test in `tests/explore-deeper.test.js`, which opens every dev question in Explore.
 - **Does not hit:** other pages.
 
 ## Surfaces

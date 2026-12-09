@@ -11,11 +11,11 @@ description: from an open book to Overview's forecast and cards, the Insights fe
 
 ## Steps
 
-1. Overview and Insights call `insights(book,currency,asOf)` each time they draw (`app.js:59`, `app.js:270`).
+1. Overview and Insights call `insights(book,currency,asOf)` each time they draw (`app.js:59`, `app.js:339`).
 2. Overview shows spent so far, the likely month end with its range, and the typical month, or "Not enough history yet" (`app.js:57`).
 3. The drivers card says what moved this month; "Worth a look" shows the top 3 alerts by money a month.
-4. Insights lists every alert, then facts, then detectors waiting for more history (`app.js:269`).
-5. "Explore the data" applies the insight's `view` over a fresh spec and opens Explore; Undo goes back (`app.js:304`).
+4. Insights lists every alert, then facts, then detectors waiting for more history (`app.js:338`).
+5. "Explore the data" applies the insight's `view` over a fresh spec and opens Explore; Undo goes back (`app.js:373`).
 
 ## Hits / Does not hit
 

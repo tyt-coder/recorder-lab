@@ -3,7 +3,7 @@ type: object
 cluster: explore
 universe: live
 status: verified
-verified: 2026-12-09 @ 377f2fa
+verified: 2026-12-09 @ v7
 entity: lib/explore.js
 description: an Explore view (spec) - rows, measure, period, filters, sort and chart - and the rows it produces
 ---
@@ -20,12 +20,16 @@ without forgetting a choice the person made on purpose.
 
 ## Shape
 
-- `defaultSpec(currency)` → `{currency,rows:'category',measure:'spent',period:'this month',filters:[],sort:null,chart:null}`. `lib/explore.js:50`
+- `defaultSpec(currency)` → `{currency,rows:'category',split:null,measure:'spent',period:'this month',filters:[],sort:null,chart:null}`. `lib/explore.js:50`
 - `period`: a preset phrase read by [periods](../data/periods.md), or `{start,end}`. `lib/explore.js:40`
-- `explore()` → `{period,total,rows:[{key,label,sum,count,value,share}]}`; time and cycle rows are gap-filled with zeros; all time starts at the first spending. `lib/explore.js:82`
-- Filters: `{dim,exclude,items:[{key,label}]}`; `addFilter`, `removeFilter`, `filterLabel`. `lib/explore.js:117`
-- `chartsFor`, `chartOf`, `sortOf`: the defaults by row kind. `lib/explore.js:55`
-- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:19`, `app.js:140`); reset on a new file and on Forget (`app.js:50`, `app.js:434`).
+- `explore()` → `{period,total,rows:[{key,label,sum,count,value,share}]}`; time and cycle rows are gap-filled with zeros; all time starts at the first spending. `lib/explore.js:84`
+- Filters: `{dim,exclude,items:[{key,label}]}`; `addFilter`, `removeFilter`, `filterLabel`. `lib/explore.js:201`
+- `chartsFor`, `chartOf`, `sortOf`: the defaults by row kind; a split view offers stacked (sums and counts only), heatmap and table. `lib/explore.js:55`
+- Split by: `split` names a second field (`SPLITS`); groups keep their largest 6 and fold the rest into `OTHER`. Each row gains `cells` aligned to the result's `columns`, and cells add up to their row. `lib/explore.js:132`, `lib/explore.js:135`
+- `drill(spec,row)`: the next level down (a group's names, a year's months, a month's or week's days, a weekday's hours), or `null`. Time drills set the period rather than a filter, so the days stay gap-filled. `lib/explore.js:153`
+- `expensesOf(book,spec,today,{row,column})`: the expenses behind a view, row or cell, newest first; they add up to what was tapped. `lib/explore.js:168`
+- `specFromQuery(query)`: an Ask query as a view of the same expenses (tested on every dev question). `lib/explore.js:177`
+- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:19`, `app.js:140`); reset on a new file and on Forget (`app.js:50`, `app.js:504`).
 
 ## Connected to
 
@@ -36,7 +40,7 @@ without forgetting a choice the person made on purpose.
 
 ## If you change this
 
-- **Hits:** the Explore page (`app.js:144`-`app.js:265`); `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
+- **Hits:** the Explore page (`app.js:144`-`app.js:377`); `tests/explore-deeper.test.js`; `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
 - **Does not hit:** Ask, Add, Overview, Insights.
 
 ## Surfaces

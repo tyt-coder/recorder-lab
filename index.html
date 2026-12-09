@@ -70,6 +70,7 @@
   <section data-page="explore" hidden>
     <div class="shelves">
       <label class="shelf">Rows <select id="xRows"></select></label>
+      <label class="shelf">Split by <select id="xSplit"></select></label>
       <label class="shelf">Measure <select id="xMeasure"></select></label>
       <label class="shelf">Period <select id="xPeriod"></select></label>
     </div>
@@ -84,8 +85,9 @@
       <button type="button" class="tool icon" id="xUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     </div>
     <p class="total-line" id="xTotal"></p>
+    <button type="button" class="link explore-link" id="xShowAll" hidden></button>
     <div id="xView"></div>
-    <p class="fine" id="xHint">Tap a bar, point or row to keep only it or leave it out.</p>
+    <p class="fine" id="xHint">Tap a bar, point, row or cell to open it, see its expenses, or filter on it.</p>
   </section>
 
   <section data-page="insights" hidden>
@@ -181,10 +183,21 @@
   <p class="fine" id="markField"></p>
   <h2 id="markLabel"></h2>
   <p class="mark-value" id="markValue"></p>
+  <ul class="parts" id="markParts"></ul>
   <div class="actions column">
-    <button type="button" class="button primary" id="markKeep">Keep only this</button>
+    <button type="button" class="button primary" id="markDrill"></button>
+    <button type="button" class="button" id="markShow"></button>
+    <button type="button" class="button" id="markKeep">Keep only this</button>
     <button type="button" class="button" id="markExclude">Leave this out</button>
   </div>
+  <form method="dialog"><button class="button wide">Close</button></form>
+</dialog>
+<dialog id="listSheet" class="sheet">
+  <p class="fine">Expenses</p>
+  <h2 id="listTitle"></h2>
+  <p class="mark-value" id="listTotal"></p>
+  <ul class="list" id="listItems"></ul>
+  <p class="fine" id="listMore" hidden></p>
   <form method="dialog"><button class="button wide">Close</button></form>
 </dialog>
 <p id="toast" role="status" aria-live="polite" hidden></p>

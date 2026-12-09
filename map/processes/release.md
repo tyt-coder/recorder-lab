@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-09 @ v6
+verified: 2026-12-09 @ v7
 consumes: [../objects/app/offline-cache.md]
 produces: []
 description: ship a change - bump the cache, test, check in a browser, push main, confirm the live site serves it

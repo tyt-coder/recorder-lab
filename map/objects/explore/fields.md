@@ -34,7 +34,7 @@ Adding a field is one entry, not a change to every chart.
 
 ## If you change this
 
-- **Hits:** the Rows, Measure and Period pickers (`app.js:146`); `chartsFor` by kind (`lib/explore.js:55`); empty-slot filling (`slots`, `lib/explore.js:70`); axis labels (`tick`, `app.js:204`); `tests/explore.test.js`.
+- **Hits:** the Rows, Measure and Period pickers (`app.js:146`); `chartsFor` by kind (`lib/explore.js:55`); empty-slot filling (`slots`, `lib/explore.js:72`); axis labels (`tick`, `app.js:208`); `tests/explore.test.js`.
 - **Does not hit:** the book or any other page.
 
 ## Surfaces

@@ -24,7 +24,7 @@ dates. Rules run in a fixed order and blank what they match, so "since March" is
 - Bare "may" needs a preposition or a year, so "may" the verb is not a month.
 - `previous(period,today)`: the period before, for "compared with". `lib/periods.js:25`
 - `month(m,today)`: a month range labelled "this month", "last month" or "Mar 2026". `lib/periods.js:13`
-- All time is `start: '1900-01-01'`; Explore clamps it to the first spending (`lib/explore.js:87`).
+- All time is `start: '1900-01-01'`; Explore clamps it to the first spending (`lib/explore.js:89`).
 
 ## Connected to
 
