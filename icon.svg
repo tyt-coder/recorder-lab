@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Recorder's dark green and cream: a lab flask holding Recorder's lines. Full-bleed square; iOS rounds the corners. -->
+  <!-- Recorder's dark green and cream. One bold flask silhouette with a single wave of liquid, so it still
+       reads when iOS shows icons tinted or in monochrome. Full-bleed square; iOS rounds the corners. -->
   <rect width="512" height="512" fill="#193e31"/>
-  <path d="M206 93h100v20h-14v96l94 182c6 12-2 28-16 28H142c-14 0-22-16-16-28l94-182v-96h-14z" fill="#e1ebbc"/>
-  <path d="M185 275h142v15H185zM160 325h192v15H160zM138 373h236v15H138z" fill="#193e31"/>
+  <path d="M200 90H312Q326 90 326 104Q326 118 312 118H300V206L396 372Q414 412 372 420H140Q98 412 116 372L212 206V118H200Q186 118 186 104Q186 90 200 90Z" fill="#e1ebbc"/>
+  <path d="M168 318Q212 300 256 318T344 318L372 368Q382 392 360 394H152Q130 392 140 368Z" fill="#193e31"/>
 </svg>
