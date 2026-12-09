@@ -1,43 +1,38 @@
-# AGENTS.md
+# Recorder Lab
 
-## Project
-A web app for exploring Recorder's JSON backup (see README), hosted as static files on GitHub Pages and
-installable on iPhone. Single user. Everything runs in the user's browser. Companion to the Recorder app,
-which stays offline and dependency-free. `python/` holds the first version (Streamlit, run locally);
-keep it working, but new features go into the web app.
+A web app, static files on GitHub Pages and installable on iPhone, that explores a Recorder JSON backup
+inside the browser. Companion to Recorder (`tyt-coder/recorder`). The user's data never leaves the device.
 
-## Stack
-- Plain HTML, CSS and JavaScript (ES modules). No framework, no bundler, no build step, no dependencies.
-- Logic lives in `lib/` as pure functions with tests; `app.js` only draws and wires up the page.
-- Service worker for offline use; bump `cacheName` in `sw.js` and list new files in `assets` on every release.
+Before changing anything, read the rules: [_meta/rules.md](_meta/rules.md).
 
-## Commands
+## Where things live
+
+| Path | What it holds |
+|---|---|
+| `index.html`, `app.js`, `style.css` | the page: markup, drawing and wiring, no logic |
+| `lib/` | pure logic, one module per noun, all tested |
+| `tests/` | unit tests and the dev eval gate |
+| `eval/` | labelled cases for Ask and Add, and the scorer |
+| `sw.js`, `manifest.webmanifest`, `icon*` | offline cache and Home Screen install |
+| `python/` | leftover: the first Streamlit version; keep it working, add nothing |
+| [map/](map/AGENTS.md) | the system map: what each part is and what a change hits |
+
+The app's files stay at these paths: the live site, the offline cache list and installed copies depend on them.
+
+## Route by task
+
+| If you are | Open | Stop at |
+|---|---|---|
+| finding out what something is | [map/AGENTS.md](map/AGENTS.md) | the card |
+| about to change code | [map/effects/CONTEXT.md](map/effects/CONTEXT.md) | every card it lists |
+| changing how Ask or Add reads text | [change-a-parser](map/processes/change-a-parser.md) | dev eval all right |
+| shipping a change | [release](map/processes/release.md) | the live site serves it |
+| asked for status | `git log`, `node --test`, `node eval/run.js` | report what they say |
+
+## Commands (from the repo root)
+
 - Run: `python3 -m http.server 8000`, then open http://localhost:8000
-- Test: `node --test` (unit tests and the dev eval cases)
-- Eval: `node eval/run.js` (dev and held-out scores, every miss)
-
-## Data rules (most important)
-- The user's data never leaves their device. The page makes no network request except loading its own
-  files (the Content Security Policy in `index.html` enforces this). No telemetry, no cloud services, and
-  no AI or API calls with their data, unless the user explicitly asks and agrees to what is sent.
-- The backup is kept only in the browser's IndexedDB, and "Forget my backup" must remove it completely.
-- Never commit real exports. `data/` and `recorder-*.json` / `recorder-*.csv` stay git-ignored. Tests,
-  evals and demos use `lib/sample.js` or small hand-written records.
-- Amounts are integer minor units; digits per currency come from `Intl` (`lib/money.js`), never 100.
-- Never add amounts of different currencies together.
-- Dates are the user's local calendar dates as ISO strings; never shift them through UTC.
-- Spending means the amount after any reimbursement received, as in Recorder.
-- Read only the backup version in `lib/load.js`; refuse a bad file whole with a clear message. When
-  Recorder's backup or CSV format changes, update `load.js` / `csv.js` and their tests.
-
-## Parsers and evaluation
-- Ask and Add are rule-based. When a question or entry can't be placed, say so rather than guess.
-- `eval/cases.js` labels say what a person would mean. Never change a label to match the parser.
-- Dev cases must all pass (`node --test`). Don't tune on held-out cases: if a held-out miss gets
-  fixed, move it to dev and write fresh held-out cases. Report dev and held-out scores after parser changes.
-
-## Working agreements
-- For anything larger than one module, propose a plan first and wait for approval.
-- After changes, run the tests and report what you ran and the result.
-- Scratch files and screenshots go outside the repository. Stage files by name, never `git add -A`.
-- Do not add dependencies without asking.
+- Test: `node --test`
+- Eval: `node eval/run.js` (add `--json` for machine-readable output)
+- Map links: `python3 -I map/_tools/links.py .`
+- Map indexes: `python3 -I map/_tools/index.py objects/data objects/parsers objects/explore objects/app processes`

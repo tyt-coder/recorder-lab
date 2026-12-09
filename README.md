@@ -83,15 +83,9 @@ The same harness could score an AI model on the same cases later, for a fair com
 against cost and privacy.
 
 ## Layout
-- `index.html`, `style.css`, `app.js`: the page. `app.js` only draws and wires things up.
-- `lib/`: pure logic with tests. `load.js` reads a backup (version 14); `analysis.js` holds the
-  analysis; `ask.js`, `periods.js`, `match.js` hold the question rules; `entry.js` holds the entry
-  rules; `csv.js` holds the Recorder CSV; `money.js` and `dates.js` hold the helpers; `sample.js`
-  holds made-up data.
-- `eval/`: labelled cases and the scorer.
-- `tests/`: tests for `lib/` and the dev eval cases.
-- `sw.js`, `manifest.webmanifest`, icons: offline use and Add to Home Screen.
-- `python/`: the first version, a Streamlit dashboard for a laptop (see below).
+The page is `index.html`, `style.css` and `app.js`; the logic is in `lib/`, with tests in `tests/` and the
+parser evaluation in `eval/`. What each part is, and what a change to it affects, is in the system map:
+start at [map/AGENTS.md](map/AGENTS.md). Agents start at [AGENTS.md](AGENTS.md).
 
 ## Run and test locally
 ```sh
