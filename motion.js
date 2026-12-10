@@ -163,11 +163,119 @@ function draggable(sheet) {
 
 // ---------- Frame ----------
 // The large title shrinks into the bar as the page scrolls, and a hairline appears under it.
+const shrinkAt = scroll => Math.min(1,Math.max(0,scroll/56))
+let titleBar = null
 export function largeTitle(header) {
+  titleBar = header
   let queued = false
-  const update = () => { queued = false; header.style.setProperty('--shrink',Math.min(1,Math.max(0,scrollY/56)).toFixed(3)) }
+  const update = () => { queued = false; if (!staged) header.style.setProperty('--shrink',shrinkAt(scrollY).toFixed(3)) }
   addEventListener('scroll',()=>{ if (!queued) { queued = true; requestAnimationFrame(update) } },{passive:true})
   update()
+}
+
+// ---------- Going back and forward ----------
+// Two pages on stage at once, as on iPhone: the deeper page lies on top and slides off to the right
+// (back) or in from the right (forward), while the page beneath moves a third as far and is shaded.
+// p is how far the top page has moved off: 0 covers the screen, 1 is gone. Each page keeps its own
+// scroll while on stage; only transforms and opacity change from frame to frame.
+let staged = null
+const CURVE = 'cubic-bezier(.2,.9,.25,1)'
+export function stage(over,under,{top,overScroll,underScroll,titles = null}) {
+  staged?.finish()
+  const main = over.parentElement, box = main.getBoundingClientRect(), pad = parseFloat(getComputedStyle(main).paddingLeft)
+  const W = innerWidth, title = titleBar?.querySelector('h1'), shade = document.createElement('div')
+  // The page keeps its height so the document's scroll can't jump while both pages are fixed.
+  main.style.height = Math.max(main.offsetHeight,scrollY+innerHeight)+'px'
+  const pin = (node,scroll,cls) => {
+    node.hidden = false; node.classList.add(cls)
+    Object.assign(node.style,{position:'fixed',top:(top-scroll)+'px',left:'0',width:'100%',paddingLeft:(box.left+pad)+'px',
+      paddingRight:(W-box.right+pad)+'px',minHeight:(innerHeight-(top-scroll))+'px'})
+  }
+  pin(under,underScroll,'stage-under'); pin(over,overScroll,'stage-over')
+  shade.className = 'stage-shade'; document.body.append(shade)
+  const parts = [over,under,shade,...(title ? [title] : [])]
+  const set = (p,withTitle = true) => {
+    over.style.transform = `translate3d(${(p*W).toFixed(1)}px,0,0)`
+    under.style.transform = `translate3d(${(-0.3*W*(1-p)).toFixed(1)}px,0,0)`
+    shade.style.opacity = ((1-p)*0.12).toFixed(3)
+    // The title crossfades halfway, and the bar's title size follows the page being uncovered.
+    if (withTitle && title && titles) { title.textContent = p < 0.5 ? titles[0] : titles[1]; title.style.opacity = Math.abs(2*p-1).toFixed(3) }
+    titleBar?.style.setProperty('--shrink',(shrinkAt(overScroll)*(1-p)+shrinkAt(underScroll)*p).toFixed(3))
+  }
+  let at = 0, timer = 0, pending = null, ended = false
+  const self = {
+    set:p=>{ at = p; for (const n of parts) n.style.transition = 'none'; set(p) },
+    // Moves to `to` (0 or 1) at a speed that carries on from the finger's.
+    go:(to,{velocity = 0} = {}) => new Promise(resolve=>{
+      const left = Math.abs(to-at)*W, speed = Math.abs(velocity)
+      const ms = reduced() ? 0 : Math.round(Math.min(420,Math.max(200,speed > 0.3 ? left/speed*1.6 : 160+left*0.6)))
+      at = to
+      if (!ms) { set(to); return resolve() }
+      for (const n of [over,under,shade]) n.style.transition = `transform ${ms}ms ${CURVE}, opacity ${ms}ms ${CURVE}`
+      set(to,false)
+      // The title fades out, changes, and fades back in over the same time.
+      if (title && titles) {
+        const next = titles[to], from = +(title.style.opacity || 1)
+        title.style.transition = 'none'; title.style.opacity = ''
+        if (title.textContent !== next) title.animate([{opacity:from},{opacity:0}],{duration:ms/2,easing:'ease-in'}).finished
+          .then(()=>{ if (ended) return; title.textContent = next; title.animate([{opacity:0},{opacity:1}],{duration:ms/2,easing:'ease-out'}) }).catch(()=>{})
+        else title.animate([{opacity:from},{opacity:1}],{duration:ms/2})
+      }
+      pending = resolve; timer = setTimeout(()=>{ pending = null; resolve() },ms+30)
+    }),
+    // Back to normal: both pages back in the flow, one hidden, the document at the given scroll.
+    end:({hide,scroll}) => {
+      if (ended) return
+      ended = true; clearTimeout(timer); pending?.(); pending = null
+      for (const n of [over,under]) { n.classList.remove('stage-over','stage-under'); for (const k of ['position','top','left','width','paddingLeft','paddingRight','minHeight','transform','transition']) n.style[k] = '' }
+      if (title) { title.getAnimations().forEach(a=>a.cancel()); title.style.opacity = ''; title.style.transition = '' }
+      shade.remove(); main.style.height = ''; if (hide) hide.hidden = true
+      if (staged === self) staged = null
+      scrollTo(0,scroll)
+      titleBar?.style.setProperty('--shrink',shrinkAt(scrollY).toFixed(3))
+    },
+    finish:() => self.end(self.after ?? {hide:under,scroll:overScroll}),
+    after:null
+  }
+  staged = self; set(0)
+  return self
+}
+
+// A move that starts while another is still sliding finishes that one first, where it was going.
+export const settle = () => staged?.finish()
+
+// A swipe from the left edge. `start` is asked once the finger has moved right, and returns a stage
+// to drive (set, then commit or cancel with the finger's speed), or nothing if there is nowhere to go.
+// The listener that can stop scrolling exists only while such a swipe is under way, so ordinary
+// scrolling never waits for it.
+export function edgeSwipe(start) {
+  let g = null, frame = 0
+  const move = e => {
+    const t = e.touches[0], dx = t.clientX-g.x, dy = t.clientY-g.y
+    if (!g.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      if (dx <= 0 || Math.abs(dy) > Math.abs(dx) || !(g.ctl = start())) return stop()
+      g.on = true; g.x = t.clientX
+    }
+    e.preventDefault()
+    g.p = Math.max(0,Math.min(1,(t.clientX-g.x)/innerWidth))
+    g.trail.push({x:t.clientX,time:e.timeStamp}); if (g.trail.length > 6) g.trail.shift()
+    if (!frame) frame = requestAnimationFrame(()=>{ frame = 0; g?.on && g.ctl.set(g.p) })
+  }
+  const end = e => {
+    const done = g; stop()
+    if (!done?.on) return
+    const a = done.trail[0], b = done.trail.at(-1), v = (b.x-a.x)/Math.max(1,b.time-a.time)
+    if (e.type !== 'touchcancel' && (done.p > 0.4 || (v > 0.35 && done.p > 0.04))) done.ctl.commit(v); else done.ctl.cancel(v)
+  }
+  const stop = () => { g = null; cancelAnimationFrame(frame); frame = 0
+    document.removeEventListener('touchmove',move); document.removeEventListener('touchend',end); document.removeEventListener('touchcancel',end) }
+  document.addEventListener('touchstart',e=>{
+    const t = e.touches[0]
+    if (e.touches.length !== 1 || t.clientX > 22 || staged || document.querySelector('dialog[open]')) return
+    g = {x:t.clientX,y:t.clientY,on:false,p:0,trail:[{x:t.clientX,time:e.timeStamp}]}
+    document.addEventListener('touchmove',move,{passive:false}); document.addEventListener('touchend',end); document.addEventListener('touchcancel',end)
+  },{passive:true})
 }
 // iPhone shows :active (the pressed look) only on pages that listen for touches.
 export function pressable() { document.addEventListener('touchstart',()=>{},{passive:true}) }

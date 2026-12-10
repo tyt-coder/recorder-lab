@@ -15,9 +15,9 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 12px 16px;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-header h1 { flex: 1; margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header h1 { flex: 1; min-width: 0; margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header-tools { display: flex; align-items: center; gap: 8px; }
 main { max-width: 640px; margin: 0 auto; padding: 4px 16px 24px; }
 h2 { font-size: 17px; margin: 24px 0 8px; }
@@ -105,7 +105,7 @@ button.chip { cursor: pointer; }
 .draft input, .draft select { width: 100%; }
 .warning { margin: 0; color: var(--warn); background: var(--warn-bg); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
 
-nav { position: fixed; z-index: 2; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
+nav { position: fixed; z-index: 4; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
 nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; border: 0; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
@@ -115,7 +115,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 600; }
 
 .sheet h2 { margin-top: 0; }
 .as-of { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
-#toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px);
+#toast { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px);
   background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-size: 14px; margin: 0; }
 
 /* Explore */
@@ -344,3 +344,16 @@ html:has(dialog[open]) { overflow: hidden; }
   :is(.button, .tool, .chip, .viz-go, .icon-button, button.tile, .mark, .viz-table-toggle, .link):active:not(:disabled), nav button:active svg { transform: none; }
 }
 .explore-link + .explore-link { margin-left: 16px; }
+
+/* v11: back. Two pages on stage during a back or forward move; the deeper one lies on top. */
+.stage-under { z-index: 1; will-change: transform; }
+.stage-over { z-index: 3; will-change: transform; background: var(--bg); box-shadow: -6px 0 24px rgb(0 0 0 / 0.14); }
+.stage-shade { position: fixed; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; will-change: opacity; }
+.back { display: inline-flex; align-items: center; flex: none; max-width: 38%; min-height: 44px; margin-left: -10px; padding: 0 6px 0 0;
+  border: 0; background: none; color: var(--accent); font-size: 17px; cursor: pointer; }
+.back svg { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header:has(#currency:not([hidden])) .back span { display: none; }
+header:has(.back:not([hidden])) { gap: 6px; }
+/* Pages never merge their first margin with the page above, so a page pinned for a swipe sits exactly where it was. */
+main > section { display: flow-root; }

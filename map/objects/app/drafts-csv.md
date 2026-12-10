@@ -22,7 +22,7 @@ version 3 columns, UTF-8 with a BOM, every cell quoted, formula-like text prefix
 - `HEADER`: Recorder's 16 version 3 columns. `lib/csv.js:5`
 - Formula guard. `lib/csv.js:7`
 - `draftsCSV(drafts)`: one Expense row per draft, amount as a decimal. `lib/csv.js:10`
-- Delivered by the Share sheet, or a download as fallback (`app.js:605`).
+- Delivered by the Share sheet, or a download as fallback (`app.js:604`).
 
 ## Connected to
 

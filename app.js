@@ -14,7 +14,7 @@ import {decimal,format,parseAmount} from './lib/money.js'
 import {sampleBackup} from './lib/sample.js'
 import {RELEASES,VERSION} from './lib/version.js'
 import {chart} from './chart.js'
-import {collapse,disclosures,enter,expand,fresh,largeTitle,place,play,pressable,sheets,slide} from './motion.js'
+import {collapse,disclosures,edgeSwipe,enter,expand,fresh,largeTitle,place,play,pressable,reduced,settle,sheets,slide,stage} from './motion.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const el = (tag,props = {},...children) => { const e = Object.assign(document.createElement(tag),props); e.append(...children.flat().filter(c=>c !== null && c !== undefined)); return e }
@@ -503,8 +503,7 @@ function insightCard(i,{compact = false} = {}) {
       onclick:()=>{ state.insights.kind = i.kind; go('insights',{top:true}) }}) : null)
 }
 function openInExplore(view) {
-  change({...defaultSpec(state.currency),...view})
-  go('explore',{top:true})
+  go('explore',{top:true,before:()=>change({...defaultSpec(state.currency),...view})})
 }
 
 // ---------- Settings ----------
@@ -612,19 +611,105 @@ async function exportDrafts() {
 }
 
 // ---------- Frame ----------
-// Going to a page: each page keeps where it was scrolled to, and the page eases in from the side of
-// its tab. Tapping the tab of the page already open scrolls it to the top, as on iPhone.
+// Every move between pages is a step in the browser's history, so Back, the back button and a swipe
+// from the left edge return to the page before, where it was scrolled to. A step only names a page;
+// an Explore view's choices stay in memory (`trail`), never in stored history.
+// Tabs ease in from the side of their tab; opening something deeper (Explore from a chart, Settings,
+// Add, all insights) slides it in over the page it came from, and going back slides it off again.
 const ORDER = ['overview','insights','explore','ask']
-function go(page,{top = false} = {}) {
+const SHORT = {overview:'Overview',insights:'Insights',explore:'Explore',ask:'Ask',add:'Add',settings:'Settings'}
+const trail = new Map(), scrolls = new Map()
+const section = page => $(`main > section[data-page=${page}]`)
+const here = () => history.state?.lab ? history.state : {lab:1,idx:0,page:state.page,via:'root',back:null,scroll:0}
+const columnTop = node => node.getBoundingClientRect().top+scrollY
+const titleOf = page => state.book || page === 'settings' ? PAGES[page] : 'Recorder Lab'
+// The step being left keeps its scroll and its Explore view.
+function remember() { const s = here(); trail.set(s.idx,state.spec); history.replaceState({...s,scroll:scrollY},'') }
+function go(page,{top = false,via = 'drill',before = null} = {}) {
+  settle()
   const from = state.page
   if (from === page && !top) return scrollTo({top:0,behavior:'smooth'})
-  state.scroll[from] = scrollY
+  remember()
+  const was = here(), old = section(from), oldScroll = scrollY, colTop = old && !old.hidden ? columnTop(old) : null
+  before?.()
+  state.scroll[from] = oldScroll
+  const scroll = top || via !== 'tab' ? 0 : state.scroll[page] ?? 0
+  history.pushState({lab:1,idx:was.idx+1,page,via,scroll,back:{page:from,scroll:oldScroll}},'')
+  trail.set(was.idx+1,state.spec); scrolls.delete(was.idx+1)
   state.page = page; render()
-  scrollTo(0,top ? 0 : state.scroll[page] ?? 0)
-  const a = ORDER.indexOf(from), b = ORDER.indexOf(page), section = $(`main > section[data-page=${page}]`)
-  if (section && !section.hidden) enter(section,a < 0 || b < 0 || a === b ? 0 : Math.sign(b-a))
+  const next = section(page)
+  if (via === 'drill' && state.book && colTop !== null && next && !next.hidden && next !== old && !reduced()) {
+    const st = stage(next,old,{top:colTop,overScroll:scroll,underScroll:oldScroll,titles:[titleOf(page),titleOf(from)]})
+    st.after = {hide:old,scroll}; st.set(1); requestAnimationFrame(()=>st.go(0).then(()=>st.end(st.after)))
+    return
+  }
+  scrollTo(0,scroll)
+  const a = ORDER.indexOf(from), b = ORDER.indexOf(page)
+  if (next && !next.hidden) enter(next,a < 0 || b < 0 || a === b ? 0 : Math.sign(b-a))
 }
-function render() {
+// Arriving at a step from the history: Back, Forward, the back button, or a swipe.
+let swiped = null
+addEventListener('popstate',event=>{
+  const s = event.state
+  if (!s?.lab) return
+  if (!swiped) settle()
+  for (const d of $$('dialog[open]')) d.close()
+  const from = state.page, old = section(from), oldScroll = scrollY, colTop = old && !old.hidden ? columnTop(old) : null
+  const forward = s.idx > (shown ?? 0)
+  // The step being left can't be rewritten any more, so its view and scroll are kept in memory.
+  if (shown !== null) { trail.set(shown,state.spec); scrolls.set(shown,oldScroll) }
+  const scroll = scrolls.get(s.idx) ?? s.scroll ?? 0
+  state.page = s.page
+  if (s.page === 'explore' && trail.has(s.idx)) state.spec = trail.get(s.idx)
+  if (swiped) { const st = swiped; swiped = null; render(); st.end({hide:from === s.page ? null : old,scroll}); return }
+  render()
+  const next = section(s.page)
+  // Safari may already have animated its own swipe; then the page just appears.
+  if (event.hasUAVisualTransition || !state.book || colTop === null || !next || next.hidden || next === old || reduced()) {
+    scrollTo(0,scroll); if (next && !next.hidden && !event.hasUAVisualTransition) enter(next); return
+  }
+  const st = forward ? stage(next,old,{top:colTop,overScroll:scroll,underScroll:oldScroll,titles:[titleOf(s.page),titleOf(from)]})
+    : stage(old,next,{top:colTop,overScroll:oldScroll,underScroll:scroll,titles:[titleOf(from),titleOf(s.page)]})
+  st.after = {hide:old,scroll}; st.set(forward ? 1 : 0)
+  requestAnimationFrame(()=>st.go(forward ? 0 : 1).then(()=>st.end(st.after)))
+})
+// The page beneath is drawn ahead of time, so a swipe can show it from the first frame.
+let prepared = null, prepTimer = 0
+function prepareBack() {
+  prepared = null; clearTimeout(prepTimer)
+  prepTimer = setTimeout(drawBack,800)
+}
+function drawBack() {
+  const s = here()
+  if (!state.book || !s.back || s.back.page === state.page || prepared === s.idx) return
+  const keep = state.spec
+  if (s.back.page === 'explore' && trail.has(s.idx-1)) state.spec = trail.get(s.idx-1)
+  try { ({overview,explore:exploreView,insights,settings,ask:()=>{},add:()=>{}})[s.back.page]?.() } finally { state.spec = keep }
+  prepared = s.idx
+}
+edgeSwipe(()=>{
+  const s = here(), from = state.page, old = section(from)
+  if (!state.book || !s.idx || !s.back || s.back.page === from || !old || old.hidden) return null
+  const under = section(s.back.page)
+  if (!under) return null
+  clearTimeout(prepTimer); drawBack()
+  remember()
+  const scroll = scrollY, st = stage(old,under,{top:columnTop(old),overScroll:scroll,underScroll:scrolls.get(s.idx-1) ?? s.back.scroll ?? 0,titles:[titleOf(from),titleOf(s.back.page)]})
+  st.after = {hide:under,scroll}
+  return {set:st.set,
+    commit:v=>st.go(1,{velocity:v}).then(()=>{ swiped = st; history.back() }),
+    cancel:v=>st.go(0,{velocity:v}).then(()=>st.end(st.after))}
+})
+// The back button shows where it goes, for steps that went deeper rather than across the tabs.
+let shown = null
+function showBack() {
+  const s = here(), b = $('#back'), show = !!(state.book && s.idx > 0 && s.via === 'drill' && s.back)
+  shown = s.idx
+  if (show) { $('#backLabel').textContent = SHORT[s.back.page]; b.setAttribute('aria-label',`Back to ${SHORT[s.back.page]}`) }
+  if (show && b.hidden) { b.hidden = false; enter(b) } else b.hidden = !show
+}
+function render() { draw(); showBack(); prepareBack() }
+function draw() {
   const ready = !!state.book, free = state.page === 'settings'
   $('#welcome').hidden = ready || free; $('#tabs').hidden = !ready; $('#currency').hidden = !ready || state.book.currencies.length < 2
   $('#title').textContent = ready || free ? PAGES[state.page] : 'Recorder Lab'
@@ -670,11 +755,16 @@ $('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || loca
 $('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
 for (const b of $$('#tabs button')) b.addEventListener('click',()=>{
   if (state.page !== b.dataset.page) play(b.querySelector('svg'),[{transform:'scale(.8)'},{transform:'scale(1.1)',offset:.6},{transform:'scale(1)'}],{duration:320})
-  go(b.dataset.page)
+  go(b.dataset.page,{via:'tab'})
 })
 // Add isn't a tab: it is about getting data into Recorder, so it opens from the data sheet.
 $('#openAdd').addEventListener('click',()=>{ $('#dataSheet').close(); go('add',{top:true}) })
-$('#settingsButton').addEventListener('click',()=>go(state.page === 'settings' ? 'overview' : 'settings',{top:true}))
+// The gear opens Settings; pressed again it goes back where it came from.
+$('#settingsButton').addEventListener('click',()=>{
+  if (state.page === 'settings' && here().back && here().via === 'drill') history.back()
+  else go(state.page === 'settings' ? 'overview' : 'settings',{top:true})
+})
+$('#back').addEventListener('click',()=>history.back())
 $('#checkUpdate').addEventListener('click',checkForUpdate)
 $('#reload').addEventListener('click',()=>location.reload())
 $('#openData').addEventListener('click',openDataSheet)
@@ -709,6 +799,9 @@ $('#exportDrafts').addEventListener('click',exportDrafts)
 $('#clearDrafts').addEventListener('click',()=>{ if (confirm('Clear the list? Nothing has been added to Recorder yet.')) { state.drafts = []; drafts() } })
 
 sheets(); pressable(); disclosures(); largeTitle($('header'))
+// A reload keeps the page it was on; its history steps are still there to go back through.
+if (history.state?.lab) state.page = history.state.page
+else history.replaceState(here(),'')
 
 if ('serviceWorker' in navigator) {
   // A release installs in the background and takes over; this page keeps running the old code until

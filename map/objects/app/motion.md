@@ -3,9 +3,9 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-10 @ v10
+verified: 2026-12-10 @ v11
 entity: motion.js
-description: how the page moves - sheets that slide up and drag down, charts that change shape instead of redrawing, pressed states, page and panel transitions, the large title, Reduce Motion
+description: how the page moves - sheets that slide up and drag down, pages that slide over each other and swipe back from the left edge, charts that change shape, pressed states, the large title, Reduce Motion
 ---
 
 # Motion
@@ -33,8 +33,11 @@ platform (Web Animations, CSS transitions, touch events), so it adds no dependen
 - `draggable`: drag down from the top or the grabber; past a third of its height or a flick closes it,
   otherwise it springs back. `motion.js:128`
 - `largeTitle` shrinks the header title as the page scrolls; `pressable` turns on iPhone's pressed
-  state; `disclosures` eases `<details>` open. `motion.js:166`, `motion.js:173`, `motion.js:175`
-- The curves and pressed styles live in `style.css` (the v10 block). `style.css:282`
+  state; `disclosures` eases `<details>` open. `motion.js:168`, `motion.js:281`, `motion.js:283`
+- `stage(over, under, …)` puts two pages on screen at once for a back or forward move: the deeper page on top slides by the screen's width, the one beneath a third as far under a shade, each at its own scroll; the title crossfades and the large title's size follows. Only transforms and opacity change per frame. `motion.js:183`
+- `settle` finishes a move still sliding before a new one starts, so a quick tap can't leave a page hidden. `motion.js:245`
+- `edgeSwipe` follows a finger from the left edge and commits past 40% or on a flick; its scroll-blocking listener exists only during such a swipe, so ordinary scrolling never waits on it. `motion.js:251`
+- The curves and pressed styles live in `style.css` (the v10 block, `style.css:282`); the stage's layers in the v11 block. `style.css:348`
 
 ## Connected to
 
@@ -45,7 +48,7 @@ platform (Web Animations, CSS transitions, touch events), so it adds no dependen
 
 ## If you change this
 
-- **Hits:** every sheet, Overview chart, segmented control and page change; browser checks that read a
+- **Hits:** every sheet, Overview chart, segmented control and page change; pages are `display: flow-root` so a pinned page sits exactly where it was; browser checks that read a
   sheet's `open` right after closing it (it stays open while it slides down, about 0.4 s).
 - **Does not hit:** `lib/` tests or the eval.
 

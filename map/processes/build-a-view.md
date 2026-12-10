@@ -19,18 +19,18 @@ push the old one on the undo stack, run `explore()`. Output: the headline total,
 ## Why this shape
 
 One path for every change (`change(spec)`) is what makes undo complete. Three writes bypass it on purpose
-or by accident: a new file and Forget reset the view (`app.js:56`, `app.js:666`), and the currency menu
-rewrites `spec.currency` directly (`app.js:670`). Undo keeps the currency now chosen: the menu is a page
+or by accident: a new file and Forget reset the view (`app.js:56`, `app.js:751`), and the currency menu
+rewrites `spec.currency` directly (`app.js:755`). Undo keeps the currency now chosen: the menu is a page
 setting, not part of a view (fixed in v5; it used to bring back the old currency).
 
 ## Steps
 
-1. The pickers and sort button call `change` with a new spec (`app.js:685`-`app.js:694`); chart buttons and filter chips do the same from inside `exploreView`.
+1. The pickers and sort button call `change` with a new spec (`app.js:775`-`app.js:784`); chart buttons and filter chips do the same from inside `exploreView`.
 2. `change` pushes the old spec (keeping 50) and redraws (`app.js:265`).
 3. `exploreView` fills the pickers, runs `explore()` and draws bars, columns, line, table or a number (`app.js:270`).
-4. A tapped bar, row or heatmap cell opens `#markSheet` (`app.js:422`): "Open its …" drills in through `change` (`app.js:698`); "Show the expenses" opens `#listSheet` (`app.js:447`); "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:440`). In a split view the sheet lists the row's parts, each opening its own expenses.
-4a. Split by (`app.js:701`) draws stacked bars, a heatmap or a wide table (`app.js:387`, `app.js:399`, `app.js:412`), coloured by the column's position in the reference palette (`--s1`…`--s6`, grey Other), validated on the card surface in light and dark.
-5. Undo pops the stack and keeps the current currency (`app.js:696`).
+4. A tapped bar, row or heatmap cell opens `#markSheet` (`app.js:422`): "Open its …" drills in through `change` (`app.js:788`); "Show the expenses" opens `#listSheet` (`app.js:447`); "Keep only" or "Leave this out" calls `addFilter` through `change` (`app.js:440`). In a split view the sheet lists the row's parts, each opening its own expenses.
+4a. Split by (`app.js:791`) draws stacked bars, a heatmap or a wide table (`app.js:387`, `app.js:399`, `app.js:412`), coloured by the column's position in the reference palette (`--s1`…`--s6`, grey Other), validated on the card surface in light and dark.
+5. Undo pops the stack and keeps the current currency (`app.js:786`).
 
 ## If you change this
 

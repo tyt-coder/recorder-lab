@@ -32,7 +32,9 @@ the made-up sample data first.
   their new shape when you change the range, the series or the month.
 - **It moves like an iPhone app**: sheets slide up and can be dragged down to close, buttons and rows
   respond as you press them, each tab keeps its place (tap the open tab to go to the top), and the
-  title shrinks as you scroll. With Reduce Motion on, movement becomes a short fade or nothing.
+  title shrinks as you scroll. Swipe from the left edge (or tap the back button) to go back: the page
+  follows your finger, and each page returns where you had scrolled. With Reduce Motion on, movement
+  becomes a short fade or nothing.
 - **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
   price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
   what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
