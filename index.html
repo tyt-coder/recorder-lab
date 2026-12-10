@@ -45,24 +45,31 @@
 
   <section data-page="overview" hidden>
     <p class="banner" id="sampleBanner" hidden>Showing made-up sample data. <button type="button" class="link" data-action="data">Open your backup</button></p>
+    <div class="stepper" role="group" aria-label="Month">
+      <button type="button" class="tool icon" id="monthPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <strong id="monthName" aria-live="polite"></strong>
+      <button type="button" class="tool icon" id="monthNext" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="tool" id="monthToday" hidden>Today</button>
+    </div>
     <div class="tiles" id="forecast"></div>
+    <div class="card pace" id="pacePanel" hidden></div>
     <div id="monthWhy"></div>
     <h2>Worth a look</h2>
     <div class="insights" id="topInsights"></div>
     <button type="button" class="button wide" id="allInsights">All insights</button>
-    <h2>Spending by month</h2>
-    <div class="card"><svg id="monthChart" class="chart" role="img" aria-label="Spending by month"></svg></div>
+    <div class="section-head"><h2>Spending by month</h2><div class="segmented small" id="spendRange" role="group" aria-label="Range"></div></div>
+    <div class="card" id="monthChart"></div>
     <div id="flowSection" hidden>
-      <h2>Money in and out</h2>
-      <div class="tiles" id="flowTiles"></div>
-      <div class="card"><p class="fine chart-label">Kept each month (money in minus spending)</p><div id="flowChart"></div></div>
+      <div class="section-head"><h2>Money in and out</h2><div class="segmented small" id="flowRange" role="group" aria-label="Range"></div></div>
+      <div class="tiles switches" id="flowTiles"></div>
+      <div class="card"><p class="fine chart-label" id="flowLabel"></p><div id="flowChart"></div></div>
     </div>
     <div id="worthSection" hidden>
-      <h2>Net worth</h2>
-      <div class="tiles" id="worthTiles"></div>
-      <div class="card"><p class="fine chart-label">Net worth at the end of each month</p><div id="worthChart"></div></div>
-      <h2 id="holdingsTitle">Investments</h2>
-      <ul class="list" id="holdings"></ul>
+      <div class="section-head"><h2>Net worth</h2><div class="segmented small" id="worthRange" role="group" aria-label="Range"></div></div>
+      <div class="tiles switches" id="worthTiles"></div>
+      <div class="card"><p class="fine chart-label" id="worthLabel"></p><div id="worthChart"></div></div>
+      <h2 id="accountsTitle">Accounts</h2>
+      <ul class="list" id="accounts"></ul>
     </div>
     <p class="fine" id="asOfNote"></p>
   </section>
@@ -92,7 +99,13 @@
 
   <section data-page="insights" hidden>
     <h2>What changed</h2>
-    <p class="fine">Patterns found in your spending, most money a month first. Each one links to the data behind it.</p>
+    <p class="fine">Patterns found in your spending. Touch an evidence chart to read it, tap again to open that point in Explore.</p>
+    <div class="insight-controls">
+      <div class="chips kinds" id="insightKinds" role="group" aria-label="Kind"></div>
+      <div class="control-label"><span>Sort</span><div class="segmented small" id="insightSort" role="group" aria-label="Sort"></div></div>
+      <div class="control-label"><span>How readily to flag</span><div class="segmented small" id="sensitivity" role="group" aria-label="How readily to flag"></div></div>
+      <p class="fine">Balanced is the setting the lab's tests measure. Cautious needs stronger evidence; eager shows weaker signals too, and some will be noise.</p>
+    </div>
     <div class="insights" id="alerts"></div>
     <h2 id="factsTitle">How your spending is built</h2>
     <div class="insights" id="facts"></div>
@@ -194,11 +207,21 @@
   <form method="dialog"><button class="button wide">Close</button></form>
 </dialog>
 <dialog id="listSheet" class="sheet">
-  <p class="fine">Expenses</p>
+  <p class="fine" id="listKind">Expenses</p>
   <h2 id="listTitle"></h2>
   <p class="mark-value" id="listTotal"></p>
   <ul class="list" id="listItems"></ul>
   <p class="fine" id="listMore" hidden></p>
+  <form method="dialog"><button class="button wide">Close</button></form>
+</dialog>
+<dialog id="accountSheet" class="sheet">
+  <p class="fine" id="accountType"></p>
+  <h2 id="accountName"></h2>
+  <p class="mark-value" id="accountBalance"></p>
+  <div id="accountChart"></div>
+  <h3 class="sheet-sub">Entries, newest first</h3>
+  <ul class="list" id="accountEntries"></ul>
+  <p class="fine" id="accountMore" hidden></p>
   <form method="dialog"><button class="button wide">Close</button></form>
 </dialog>
 <p id="toast" role="status" aria-live="polite" hidden></p>

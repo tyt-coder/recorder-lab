@@ -22,10 +22,10 @@ else is ever fetched.
 
 - `cacheName = 'recorder-lab-v7'`, always `'recorder-lab-v' + VERSION` from [version](version.md). `sw.js:2`
 - `tests/version.test.js` fails if the name and `VERSION` disagree, or if any script a cached file imports is missing from `assets`.
-- `assets`: every file the page loads, by path. `sw.js:3`
+- `assets`: every file the page loads, by path, including `chart.js` since v9. `sw.js:3`
 - `activate` deletes every other cache. `sw.js:10`
 - `fetch`: same-origin GET, cache first. `sw.js:13`
-- Registered by the page (`app.js:555`). Manifest: `start_url ./`, name "Recorder Lab", short name "Lab", icons 180, 512 and SVG. `manifest.webmanifest`
+- Registered by the page (`app.js:687`). Manifest: `start_url ./`, name "Recorder Lab", short name "Lab", icons 180, 512 and SVG. `manifest.webmanifest`
 
 ## Connected to
 

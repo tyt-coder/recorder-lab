@@ -9,7 +9,7 @@ Before changing anything, read the rules: [_meta/rules.md](_meta/rules.md).
 
 | Path | What it holds |
 |---|---|
-| `index.html`, `app.js`, `style.css` | the page: markup, drawing and wiring, no logic |
+| `index.html`, `app.js`, `chart.js`, `style.css` | the page: markup, drawing and wiring, no logic (`chart.js` is the shared interactive chart) |
 | `lib/` | pure logic, one module per noun, all tested |
 | `tests/` | unit tests and the dev eval gate |
 | `eval/` | labelled cases for Ask and Add, and the scorer |

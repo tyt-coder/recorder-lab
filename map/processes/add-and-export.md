@@ -23,10 +23,10 @@ The form between parsing and the list is the check that catches a wrong guess.
 
 ## Steps
 
-0. Open the data sheet (the cylinder in the header) and tap "Add expenses for Recorder" (`app.js:518`); the button shows how many drafts are waiting.
-1. Each keystroke runs `parseEntry` and fills the form, listing what is missing (`app.js:427`, `app.js:431`).
-2. "Add to list" checks the amount and the account's currency, then pushes the draft (`app.js:442`, `app.js:449`).
-3. Export builds the CSV and opens the Share sheet, or downloads it (`app.js:462`).
+0. Open the data sheet (the cylinder in the header) and tap "Add expenses for Recorder" (`app.js:647`); the button shows how many drafts are waiting.
+1. Each keystroke runs `parseEntry` and fills the form, listing what is missing (`app.js:556`, `app.js:560`).
+2. "Add to list" checks the amount and the account's currency, then pushes the draft (`app.js:571`, `app.js:578`).
+3. Export builds the CSV and opens the Share sheet, or downloads it (`app.js:591`).
 4. In Recorder: Settings › Backup & data › Import CSV.
 
 ## If you change this

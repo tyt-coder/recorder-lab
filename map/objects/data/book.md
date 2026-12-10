@@ -49,7 +49,7 @@ half-loaded book never reaches the page.
 
 | Surface | Role |
 |---|---|
-| `app.js` `use()` | reads, on open and at start (`app.js:44`) |
+| `app.js` `use()` | reads, on open and at start (`app.js:46`) |
 | `eval/score.js` | reads the sample book for every case (`eval/score.js:11`) |
 | tests | read via `tests/helpers.js` |
 

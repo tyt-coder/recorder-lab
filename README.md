@@ -20,16 +20,21 @@ It works offline after the first visit.
 In Recorder, go to **Settings › Backup & data › Export JSON backup** and open that file in the lab, or try
 the made-up sample data first.
 
-- **Overview**: this month and why. Spent so far, a likely month end with a range, your typical month
-  (or "Not enough history yet"), what drove the month against the same dates before, the three insights
-  most worth a look, and spending by month. Below that, **money in and out** (how much of your money in
-  you kept, month by month) and **net worth** (cash and investments, the last year month by month, and
-  each investment's gain, with a note when its value update is due in Recorder). Balances follow
-  Recorder's own rules, so they match its Accounts tab.
+- **Overview**: this month and why, and every number is a way in. Step back through months with ◀ ▶.
+  Tap "Spent this month" or "Typical month" to open them in Explore; tap "Month end, likely" to see the
+  month day by day against a typical month's pace, with the likely range shaded. What drove the month,
+  the three insights most worth a look, and spending by month (6 months, 12 or all). Below that, **money
+  in and out** (tap Kept, Money in or Spent to switch the chart) and **net worth** (tap Net worth, Cash or
+  Investments), and every **account**: tap one for its balance month by month and every entry with the
+  balance after it. Balances follow Recorder's own rules, so they match its Accounts tab.
+- **Every chart** reads out a point as you touch or drag across it; tap the same point again, or the
+  button in the readout, to open what is behind it. "Table" shows the numbers as rows.
 - **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
   price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
   what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
-  shows its evidence, how it was found, and opens the data behind it in Explore.
+  shows its evidence, how it was found, and opens the data behind it in Explore; each bar or point of
+  the evidence opens on its own. Filter by kind, sort by money or newest, and choose how readily things
+  are flagged: cautious, balanced (the setting the tests measure) or eager.
 - **Explore**: build your own view, like a pivot table. Pick the rows (category, payment type, account,
   name, year, month, week, day, weekday or hour), the measure (spent, count or average per expense) and
   the period, then switch between bars, columns, a line and a table. **Split by** a second field (say,
@@ -37,7 +42,8 @@ the made-up sample data first.
   cell to open the level below (a category's names, a month's days), see the expenses behind it, or keep
   only it or leave it out; filters show as chips you can tap to remove, and Undo steps back.
 - **Ask**: questions in plain words, like "food this month vs last month" or "top 3 categories in March".
-  Any answer opens in Explore to keep digging.
+  Tap any row of an answer to open it in Explore, or a follow-up ("By payment type", "Top 10",
+  "Against the period before") to ask the next question without typing.
 - **Settings** (the gear): the version you are running, a check for updates, and the version history.
 - **Add expenses for Recorder** (in the data sheet, the cylinder in the header): type expenses like
   "grab 12.50 yesterday e-wallet", check the draft, and export a CSV that Recorder imports

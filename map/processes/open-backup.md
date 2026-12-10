@@ -23,11 +23,11 @@ means filters can't point at names the new file doesn't have.
 
 ## Steps
 
-1. The file input fires `openFile` (`app.js:488`), which reads the text.
-2. `use(text)` runs `loadBackup`, refusing a bad file with its message (`app.js:493`, `app.js:44`).
-3. `use` builds the vocabulary, keeps or picks the currency, resets the Explore view and history (`app.js:46`-`app.js:50`).
-4. The text is saved to IndexedDB (`app.js:494`).
-5. On the next start the saved text goes through step 2 again (`app.js:557`). "Try sample data" enters at step 2 with the sample (`app.js:53`).
+1. The file input fires `openFile` (`app.js:617`), which reads the text.
+2. `use(text)` runs `loadBackup`, refusing a bad file with its message (`app.js:622`, `app.js:46`).
+3. `use` builds the vocabulary, keeps or picks the currency, resets the Explore view and history (`app.js:48`-`app.js:52`).
+4. The text is saved to IndexedDB (`app.js:623`).
+5. On the next start the saved text goes through step 2 again (`app.js:689`). "Try sample data" enters at step 2 with the sample (`app.js:55`).
 
 ## If you change this
 
