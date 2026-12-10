@@ -17,7 +17,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(
   padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 16px;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-header h1 { flex: 1; margin: 0; font-size: 22px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header h1 { flex: 1; margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header-tools { display: flex; align-items: center; gap: 8px; }
 main { max-width: 640px; margin: 0 auto; padding: 4px 16px 24px; }
 h2 { font-size: 17px; margin: 24px 0 8px; }
@@ -112,8 +112,7 @@ nav button { display: flex; flex-direction: column; align-items: center; gap: 2p
 nav button[aria-current] { color: var(--accent); font-weight: 600; }
 [hidden] { display: none !important; }
 
-.sheet { width: min(100% - 24px, 480px); border: 0; border-radius: 18px; background: var(--bg); color: var(--ink); padding: 20px; }
-.sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+
 .sheet h2 { margin-top: 0; }
 .as-of { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
 #toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px);
@@ -208,7 +207,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 600; }
 .parts .part { width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
 .parts .part .name { flex: 1; }
 .parts .part .amount { font-variant-numeric: tabular-nums; }
-#listSheet .list { max-height: 55vh; overflow-y: auto; }
+
 #xShowAll { margin-top: 0; }
 
 /* v9: everything is tappable */
@@ -264,7 +263,7 @@ button.tile:active { transform: scale(0.99); }
 .list li:has(> .row-button) { display: block; }
 .amount.plus { color: var(--accent); }
 .sheet-sub { font-size: 15px; margin: 16px 0 4px; }
-#accountSheet .list { max-height: 40vh; overflow-y: auto; }
+
 
 .insight-controls { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 14px; }
 .insight-controls .chips { margin: 0; }
@@ -279,3 +278,69 @@ button.tile:active { transform: scale(0.99); }
 .viz-readout.idle .viz-head { font-weight: 400; color: var(--muted); font-size: 13px; }
 .switches .tile:not(:first-child) .tile-value { font-size: 18px; }
 .control-label { flex-direction: column; align-items: stretch; gap: 6px; }
+
+/* v10: motion. Everything eases on the iPhone sheet curve; Reduce Motion turns it to fades or nothing. */
+:root { --spring: cubic-bezier(.32,.72,0,1); --ease: cubic-bezier(.2,.8,.2,1); }
+
+/* Large title: shrinks into the bar as the page scrolls; a hairline fades in under it. */
+header { border-bottom: 1px solid color-mix(in srgb, var(--line) calc(var(--shrink, 0) * 100%), transparent); }
+header h1 { transform-origin: left center; transform: scale(calc(1 - var(--shrink, 0) * 0.4)); will-change: transform; }
+
+/* Pressing: anything tappable gives a little under the finger and eases back on release. */
+button, .button, summary, label.button, .chip { -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, .button, .chip, .tile, .tool, .row-button, .part, .link-cell, .viz-go { transition: transform .35s var(--ease), opacity .35s var(--ease), background-color .25s, border-color .25s, box-shadow .25s, color .25s; }
+:is(.button, .tool, .chip, .viz-go, .icon-button, .viz-table-toggle, .link):active:not(:disabled) { transform: scale(.96); opacity: .7; transition-duration: .06s; }
+:is(button.tile, .mark):active { transform: scale(.98); transition-duration: .08s; }
+:is(.row-button, .part, .link-cell):active { opacity: .55; transition-duration: .06s; }
+.list li:has(> .row-button:active) { background: color-mix(in srgb, var(--ink) 5%, var(--card)); transition-duration: .06s; }
+.list li { transition: background-color .3s; }
+nav button svg { transition: transform .3s var(--ease); }
+nav button:active svg { transform: scale(.86); transition-duration: .06s; }
+nav button { transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.tile-go { transition: transform .35s var(--spring); }
+.heatmap .cell:active { opacity: .7; }
+
+/* Segmented controls: one thumb slides behind the chosen option. */
+.segmented.thumbed { position: relative; --p: 4px; --g: 4px; }
+.segmented.small.thumbed { --p: 3px; }
+.segmented.thumbed .thumb { position: absolute; top: var(--p); bottom: var(--p); left: var(--p);
+  width: calc((100% - 2 * var(--p) - (var(--n) - 1) * var(--g)) / var(--n)); border-radius: 9px; background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 .5px rgb(0 0 0 / 0.04);
+  transform: translateX(calc(var(--i) * (100% + var(--g)))); transition: transform .38s var(--spring); }
+.segmented.small.thumbed .thumb { border-radius: 8px; }
+.segmented.thumbed button { position: relative; z-index: 1; }
+.segmented.thumbed button[aria-pressed=true] { background: none; box-shadow: none; }
+
+/* Charts: the crosshair and ring glide between points; a chosen bar changes colour softly. */
+.viz-cross, .viz-ring { transition: transform .12s ease-out; }
+.viz-bar { transition: fill .2s; }
+.viz-readout .viz-text { transition: opacity .15s; }
+.viz-readout.idle .viz-text { opacity: .85; }
+
+/* Sheets: anchored to the bottom, slide up over a fading backdrop, dragged down to close. */
+.sheet { width: 100%; max-width: 640px; max-height: calc(100% - env(safe-area-inset-top) - 28px); margin: auto auto 0;
+  border: 0; border-radius: 22px 22px 0 0; background: var(--bg); color: var(--ink);
+  padding: 6px max(20px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18); transform: translateY(100%); transition: transform .5s var(--spring); }
+.sheet.shown { transform: none; }
+.sheet:not(.shown) { transition-duration: .36s; }
+.sheet::backdrop { background: rgb(0 0 0 / 0.4); opacity: 0; transition: opacity .4s ease; }
+.sheet.shown::backdrop { opacity: 1; }
+.grabber { width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); margin: 0 auto 14px;
+  position: relative; cursor: grab; touch-action: none; }
+.grabber::after { content: ""; position: absolute; inset: -14px -40px; }
+html:has(dialog[open]) { overflow: hidden; }
+
+/* Toasts sit above the tab bar with a soft shadow. */
+#toast { box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .sheet { transform: none; opacity: 0; }
+  .sheet.shown { opacity: 1; }
+  header h1 { transform: none; }
+  :is(.button, .tool, .chip, .viz-go, .icon-button, button.tile, .mark, .viz-table-toggle, .link):active:not(:disabled), nav button:active svg { transform: none; }
+}
+.explore-link + .explore-link { margin-left: 16px; }

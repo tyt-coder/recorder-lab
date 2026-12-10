@@ -3,6 +3,7 @@
 
 - [Chart](chart.md) - the shared interactive chart outside Explore - a readout that follows touch, mouse and keys, a crosshair, a way into each point, and a table view (verified)
 - [Drafts CSV](drafts-csv.md) - Add's drafts exported as a CSV in Recorder's version 3 format, for Recorder's Import CSV (verified)
+- [Motion](motion.md) - how the page moves - sheets that slide up and drag down, charts that change shape instead of redrawing, pressed states, page and panel transitions, the large title, Reduce Motion (verified)
 - [Offline cache](offline-cache.md) - the service worker's versioned cache of the app's own files, and the Home Screen manifest (verified)
 - [Page](page.md) - the single page - four tabs, sheets, state and rendering, where every number is a way in; draws and wires, holds no logic (verified)
 - [Python version](python-version.md) - leftover - the first version, a Streamlit dashboard run on a laptop; kept working, gets no features (verified)

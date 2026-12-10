@@ -14,11 +14,12 @@ import {decimal,format,parseAmount} from './lib/money.js'
 import {sampleBackup} from './lib/sample.js'
 import {RELEASES,VERSION} from './lib/version.js'
 import {chart} from './chart.js'
+import {collapse,disclosures,enter,expand,fresh,largeTitle,place,play,pressable,sheets,slide} from './motion.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const el = (tag,props = {},...children) => { const e = Object.assign(document.createElement(tag),props); e.append(...children.flat().filter(c=>c !== null && c !== undefined)); return e }
 const state = {book:null,vocab:null,sample:false,currency:null,asOf:localToday(),page:'overview',spec:null,history:[],drafts:[],sensitivity:'balanced',
-  ov:{pace:false,spend:'12',flowRange:'12',flow:'saved',worthRange:'12',worth:'net'},insights:{kind:'all',sort:'money'}}
+  ov:{pace:false,spend:'12',flowRange:'12',flow:'saved',worthRange:'12',worth:'net'},insights:{kind:'all',sort:'money'},scroll:{}}
 const money = n => format(n,state.currency)
 const PAGES = {overview:'Overview',explore:'Explore',insights:'Insights',ask:'Ask your money',add:'Add expenses',settings:'Settings'}
 
@@ -38,9 +39,12 @@ const saveBackup = text => store('readwrite',s=>s.put(text,'backup'))
 const savedBackup = () => store('readonly',s=>s.get('backup'))
 const forgetBackup = () => store('readwrite',s=>s.delete('backup'))
 
+// A toast rises into view and sinks away again.
 function toast(message) {
-  const t = $('#toast'); t.textContent = message; t.hidden = false
-  clearTimeout(toast.timer); toast.timer = setTimeout(()=>{ t.hidden = true },3200)
+  const t = $('#toast'); t.textContent = message
+  if (t.hidden) { t.hidden = false; play(t,[{opacity:0,transform:'translate(-50%,16px) scale(.96)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:340}) }
+  clearTimeout(toast.timer)
+  toast.timer = setTimeout(()=>{ t.animate ? play(t,[{opacity:1,transform:'translate(-50%,0)'},{opacity:0,transform:'translate(-50%,12px)'}],{duration:220,easing:'ease-in'}).then(()=>{ t.hidden = true }) : t.hidden = true },3200)
 }
 
 function use(text,{sample = false} = {}) {
@@ -72,8 +76,13 @@ function tile(label,value,note,{tone = null,open = null,pressed = null,expanded 
   if (expanded !== null) b.setAttribute('aria-expanded',String(expanded))
   return b
 }
-const segmented = (host,options,value,pick) => host.replaceChildren(...options.map(([v,label])=>
-  el('button',{type:'button',textContent:label,ariaPressed:String(v === value),onclick:()=>pick(v)})))
+// Options in a pill; a thumb slides from the old choice to the new one.
+function segmented(host,options,value,pick) {
+  const at = options.findIndex(([v])=>v === value), was = host.dataset.at === undefined ? at : Number(host.dataset.at)
+  host.replaceChildren(el('span',{className:'thumb',ariaHidden:'true'}),...options.map(([v,label])=>
+    el('button',{type:'button',textContent:label,ariaPressed:String(v === value),onclick:()=>pick(v)})))
+  slide(host,was,at,options.length); host.dataset.at = at
+}
 const firstSpending = () => state.book.expenses.filter(e=>e.currency === state.currency).reduce((m,e)=>e.date < m ? e.date : m,state.asOf)
 // The months a range covers, ending with `last` and never before the first record.
 const monthsBack = (range,last,first) => { const from = shiftMonth(last,-(Math.min(span(range),600)-1)); return monthKeys(from < first ? first : from,last) }
@@ -108,11 +117,17 @@ function overview() {
   $('#asOfNote').textContent = state.asOf === today ? '' : `As of ${rangeLabel(state.asOf,state.asOf)}.`
   moneyView()
 }
-function togglePace() { state.ov.pace = !state.ov.pace; overview() }
+// The pace panel unfolds under its tile and folds away again.
+function togglePace() {
+  if (state.ov.pace) return collapse($('#pacePanel')).then(()=>{ state.ov.pace = false; overview() })
+  state.ov.pace = true; overview(); expand($('#pacePanel'))
+}
+// Stepping a month slides the month's numbers in from the side it came from, like turning a page.
 function stepMonth(n) {
   const today = localToday(), next = shiftMonth(monthOf(state.asOf),n)
   state.asOf = next >= monthOf(today) ? today : monthEnd(next)
   render()
+  for (const node of [$('#monthName'),$('#forecast')]) enter(node,n)
 }
 
 // The month day by day: spent so far, a typical month's pace, and the likely path with its range.
@@ -125,7 +140,7 @@ function paceView(open) {
       q.typical === null ? null : `typical ${money(q.typical)}`],
     action:q.actual === null ? null : ()=>openInExplore({rows:'day',chart:'columns',period:{start:monthStart(p.month),end:q.date}}),actionLabel:'Open these days →'}))
   const future = q => q.day >= p.day && q.likely !== undefined
-  panel.replaceChildren(el('p',{className:'fine chart-label',textContent:`Spending through ${monthLabel(p.month)}, added up day by day`}),
+  place(panel,el('p',{className:'fine chart-label',textContent:`Spending through ${monthLabel(p.month)}, added up day by day`}),
     chart({type:'line',points,format:money,label:`Spending through ${monthLabel(p.month)}`,height:170,
       summary:p.day === p.days ? `${money(p.points.at(-1).actual)} spent; the dashed line is a typical month` : `Likely ${money(p.points.at(-1).likely)} by ${rangeLabel(p.points.at(-1).date,p.points.at(-1).date)}; shaded: the likely range`,
       ref:{values:p.points.map(q=>q.typical),label:'Typical month'},
@@ -139,7 +154,7 @@ function spendingChart(first,month) {
   segmented($('#spendRange'),RANGES,state.ov.spend,v=>{ state.ov.spend = v; overview() })
   const months = monthsBack(state.ov.spend,month,first), totals = monthlyTotals(state.book.expenses,state.currency,months)
   const best = totals.reduce((a,b)=>b.amount > a.amount ? b : a)
-  $('#monthChart').replaceChildren(chart({type:'bars',format:money,label:'Spending by month',height:170,
+  place($('#monthChart'),chart({type:'bars',format:money,label:'Spending by month',height:170,
     summary:`Highest: ${money(best.amount)} in ${monthLabel(best.month)}`,
     points:totals.map(t=>({label:monthLabel(t.month),tick:monthTick(t.month),value:t.amount,highlight:t.month === month,
       action:()=>openInExplore({rows:'category',period:{start:monthStart(t.month),end:monthEnd(t.month) > state.asOf ? state.asOf : monthEnd(t.month)}}),actionLabel:'Open this month →'}))}))
@@ -165,7 +180,7 @@ function flowView(s) {
   segmented($('#flowRange'),RANGES,state.ov.flowRange,v=>{ state.ov.flowRange = v; moneyView() })
   $('#flowLabel').textContent = {saved:'Kept each month (money in minus spending)',in:'Money in each month',out:'Spent each month'}[on]
   if (!n) return $('#flowChart').replaceChildren(el('p',{className:'fine',textContent:'No complete month yet.'}))
-  $('#flowChart').replaceChildren(chart({type:'bars',format:money,label:$('#flowLabel').textContent,height:150,
+  place($('#flowChart'),chart({type:'bars',format:money,label:$('#flowLabel').textContent,height:150,
     summary:`${SERIES[on]}: ${money(s.months.reduce((t,m)=>t+m[on],0))} over ${n} month${n === 1 ? '' : 's'}`,
     points:s.months.map(m=>({label:monthLabel(m.month),tick:monthTick(m.month),value:m[on],
       tips:Object.keys(SERIES).filter(k=>k !== on).map(k=>`${SERIES[k].toLowerCase()} ${money(m[k])}`).concat(m.rate === null ? [] : [`kept ${Math.round(m.rate*100)}%`]),
@@ -186,7 +201,7 @@ function worthView(live) {
   const months = monthsBack(state.ov.worthRange,monthOf(state.asOf),firstMonth(state.book,state.currency,monthOf(state.asOf)))
   const series = netWorthSeries(state.book,state.currency,months)
   $('#worthLabel').textContent = `${WORTH[on]} at the end of each month`
-  $('#worthChart').replaceChildren(chart({type:'line',format:money,label:$('#worthLabel').textContent,height:150,
+  place($('#worthChart'),chart({type:'line',format:money,label:$('#worthLabel').textContent,height:150,
     summary:`${WORTH[on]} ${money(series.at(-1)[on])}; ${signed(series.at(-1)[on]-series[0][on])} since ${monthLabel(months[0])}`,
     points:series.map(p=>({label:'End of '+monthLabel(p.month),tick:monthTick(p.month),value:p[on],highlight:p.month === monthOf(state.asOf),
       tips:Object.keys(WORTH).filter(k=>k !== on).map(k=>`${WORTH[k].toLowerCase()} ${money(p[k])}`),
@@ -217,7 +232,7 @@ function openAccount(id) {
   $('#accountName').textContent = h.account.name
   $('#accountBalance').textContent = format(h.balance,h.account.currency)
   const fmt = n => format(n,h.account.currency)
-  $('#accountChart').replaceChildren(chart({type:'line',format:fmt,label:`${h.account.name}, balance at the end of each month`,height:130,
+  fresh($('#accountChart')); place($('#accountChart'),chart({type:'line',format:fmt,label:`${h.account.name}, balance at the end of each month`,height:130,
     summary:`Balance at the end of each month`,points:h.months.map(m=>({label:'End of '+monthLabel(m.month),tick:monthTick(m.month),value:m.balance}))}))
   $('#accountEntries').replaceChildren(...h.entries.slice(0,ENTRIES).map(e=>el('li',{},
     el('span',{className:'name',textContent:e.label}),el('span',{className:'amount'+(e.amount > 0 ? ' plus' : ''),textContent:(e.amount > 0 ? '+' : '−')+fmt(Math.abs(e.amount))}),
@@ -485,12 +500,11 @@ function insightCard(i,{compact = false} = {}) {
     !compact ? el('details',{className:'method'},el('summary',{textContent:'How this was found'}),el('p',{textContent:i.method})) : null,
     i.view ? el('button',{type:'button',className:'link explore-link',textContent:'Explore the data →',onclick:()=>openInExplore(i.view)}) : null,
     compact && KINDS[i.kind] ? el('button',{type:'button',className:'link explore-link',textContent:`More like this (${KINDS[i.kind]}) →`,
-      onclick:()=>{ state.insights.kind = i.kind; state.page = 'insights'; render(); scrollTo(0,0) }}) : null)
+      onclick:()=>{ state.insights.kind = i.kind; go('insights',{top:true}) }}) : null)
 }
 function openInExplore(view) {
-  state.page = 'explore'
   change({...defaultSpec(state.currency),...view})
-  render(); scrollTo(0,0)
+  go('explore',{top:true})
 }
 
 // ---------- Settings ----------
@@ -598,6 +612,18 @@ async function exportDrafts() {
 }
 
 // ---------- Frame ----------
+// Going to a page: each page keeps where it was scrolled to, and the page eases in from the side of
+// its tab. Tapping the tab of the page already open scrolls it to the top, as on iPhone.
+const ORDER = ['overview','insights','explore','ask']
+function go(page,{top = false} = {}) {
+  const from = state.page
+  if (from === page && !top) return scrollTo({top:0,behavior:'smooth'})
+  state.scroll[from] = scrollY
+  state.page = page; render()
+  scrollTo(0,top ? 0 : state.scroll[page] ?? 0)
+  const a = ORDER.indexOf(from), b = ORDER.indexOf(page), section = $(`main > section[data-page=${page}]`)
+  if (section && !section.hidden) enter(section,a < 0 || b < 0 || a === b ? 0 : Math.sign(b-a))
+}
 function render() {
   const ready = !!state.book, free = state.page === 'settings'
   $('#welcome').hidden = ready || free; $('#tabs').hidden = !ready; $('#currency').hidden = !ready || state.book.currencies.length < 2
@@ -642,14 +668,17 @@ $('#forget').addEventListener('click',async()=>{
 })
 $('#asOf').addEventListener('change',()=>{ state.asOf = $('#asOf').value || localToday(); render() })
 $('#currency').addEventListener('change',()=>{ state.currency = $('#currency').value; state.spec = {...state.spec,currency:state.currency}; render() })
-for (const b of $$('#tabs button')) b.addEventListener('click',()=>{ state.page = b.dataset.page; render(); scrollTo(0,0) })
+for (const b of $$('#tabs button')) b.addEventListener('click',()=>{
+  if (state.page !== b.dataset.page) play(b.querySelector('svg'),[{transform:'scale(.8)'},{transform:'scale(1.1)',offset:.6},{transform:'scale(1)'}],{duration:320})
+  go(b.dataset.page)
+})
 // Add isn't a tab: it is about getting data into Recorder, so it opens from the data sheet.
-$('#openAdd').addEventListener('click',()=>{ $('#dataSheet').close(); state.page = 'add'; render(); scrollTo(0,0) })
-$('#settingsButton').addEventListener('click',()=>{ state.page = state.page === 'settings' ? 'overview' : 'settings'; render(); scrollTo(0,0) })
+$('#openAdd').addEventListener('click',()=>{ $('#dataSheet').close(); go('add',{top:true}) })
+$('#settingsButton').addEventListener('click',()=>go(state.page === 'settings' ? 'overview' : 'settings',{top:true}))
 $('#checkUpdate').addEventListener('click',checkForUpdate)
 $('#reload').addEventListener('click',()=>location.reload())
 $('#openData').addEventListener('click',openDataSheet)
-$('#allInsights').addEventListener('click',()=>{ state.page = 'insights'; render(); scrollTo(0,0) })
+$('#allInsights').addEventListener('click',()=>go('insights',{top:true}))
 $('#monthPrev').addEventListener('click',()=>stepMonth(-1))
 $('#monthNext').addEventListener('click',()=>stepMonth(1))
 $('#monthToday').addEventListener('click',()=>{ state.asOf = localToday(); render() })
@@ -678,6 +707,8 @@ $('#entryForm').addEventListener('submit',event=>{ event.preventDefault(); if (!
 $('#draft').addEventListener('submit',addDraft)
 $('#exportDrafts').addEventListener('click',exportDrafts)
 $('#clearDrafts').addEventListener('click',()=>{ if (confirm('Clear the list? Nothing has been added to Recorder yet.')) { state.drafts = []; drafts() } })
+
+sheets(); pressable(); disclosures(); largeTitle($('header'))
 
 if ('serviceWorker' in navigator) {
   // A release installs in the background and takes over; this page keeps running the old code until

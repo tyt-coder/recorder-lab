@@ -43,7 +43,7 @@ sample plants them, and can leave them out (`plant: false`) to measure false ala
 
 | Surface | Role |
 |---|---|
-| `app.js` "Try sample data" | reads (`app.js:55`) |
+| `app.js` "Try sample data" | reads (`app.js:59`) |
 | `eval/score.js`, tests | read |
 
 ## See

@@ -29,7 +29,7 @@ without forgetting a choice the person made on purpose.
 - `drill(spec,row)`: the next level down (a group's names, a year's months, a month's or week's days, a weekday's hours), or `null`. Time drills set the period rather than a filter, so the days stay gap-filled. `lib/explore.js:153`
 - `expensesOf(book,spec,today,{row,column})`: the expenses behind a view, row or cell, newest first; they add up to what was tapped. `lib/explore.js:168`
 - `specFromQuery(query)`: an Ask query as a view of the same expenses (tested on every dev question). `lib/explore.js:177`
-- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:20`, `app.js:251`); reset on a new file and on Forget (`app.js:52`, `app.js:640`).
+- Held only in memory: `state.spec` and an undo stack of 50 (`app.js:21`, `app.js:266`); reset on a new file and on Forget (`app.js:56`, `app.js:666`).
 
 ## Connected to
 
@@ -40,7 +40,7 @@ without forgetting a choice the person made on purpose.
 
 ## If you change this
 
-- **Hits:** the Explore page (`app.js:255`-`app.js:381`); `tests/explore-deeper.test.js`; `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
+- **Hits:** the Explore page (`app.js:270`-`app.js:380`); `tests/explore-deeper.test.js`; `tests/explore.test.js`. If a view is ever stored (saved views), Forget must clear it too ([rules](../../../_meta/rules.md)) and [stored-backup](../app/stored-backup.md) changes.
 - **Does not hit:** Ask, Add, Overview, Insights.
 
 ## Surfaces

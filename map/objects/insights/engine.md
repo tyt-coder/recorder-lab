@@ -49,7 +49,7 @@ that lacks history says so (`skip`) instead of guessing.
 
 | Surface | Role |
 |---|---|
-| `app.js` Overview and Insights | read (`app.js:83`, `app.js:458`) |
+| `app.js` Overview and Insights | read (`app.js:92`, `app.js:473`) |
 | `eval/score.js` | read (`eval/score.js:51`) |
 
 ## See

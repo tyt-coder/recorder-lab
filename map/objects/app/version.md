@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-10 @ v9
+verified: 2026-12-10 @ v10
 entity: lib/version.js
 description: the running version and release history shown in Settings, tied to the service worker's cache name
 ---
@@ -21,8 +21,8 @@ running; Settings compares it with the server's `sw.js` to see if a newer one ex
 ## Shape
 
 - `VERSION` and `RELEASES` (newest first, one entry per release). `lib/version.js:3`
-- Settings: version, "Check for updates" (fetches `sw.js`, then `registration.update()`, then offers Reload), version history. `app.js:496`, `app.js:507`
-- When a new service worker takes over an open page, a toast says to reload. `app.js:686`
+- Settings: version, "Check for updates" (fetches `sw.js`, then `registration.update()`, then offers Reload), version history. `app.js:510`, `app.js:521`
+- When a new service worker takes over an open page, a toast says to reload. `app.js:717`
 
 ## Connected to
 

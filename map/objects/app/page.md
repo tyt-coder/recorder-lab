@@ -3,14 +3,14 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-10 @ v9
+verified: 2026-12-10 @ v10
 entity: app.js
 description: the single page - four tabs, sheets, state and rendering, where every number is a way in; draws and wires, holds no logic
 ---
 
 # Page
 
-The app shell: `index.html` (markup), `app.js` (state, drawing, wiring), [chart](chart.md) (`chart.js`, the shared interactive chart) and `style.css` (light and dark themes).
+The app shell: `index.html` (markup), `app.js` (state, drawing, wiring), [chart](chart.md) (`chart.js`, the shared interactive chart), [motion](motion.md) (`motion.js`, how it all moves) and `style.css` (light and dark themes).
 
 ## Why this shape
 
@@ -23,11 +23,12 @@ shows, every chart reads out its points and opens them, and rows in lists and an
 
 - Content Security Policy: `connect-src 'self'` and no outside scripts. `index.html:13`
 - Pages: welcome, then overview, explore, insights, ask, add, settings as `<section data-page>`. Settings opens from the gear in the header (`index.html:26`, `index.html:115`) and works before any backup is open. `index.html:36`-`index.html:145`
-- Bottom tabs (four: Overview, Insights, Explore, Ask) `index.html:176`. Add has no tab: it opens from the data sheet's "Add expenses for Recorder" button `index.html:189`, which `openDataSheet` hides until a backup is open and labels with the drafts waiting `app.js:630`; sheets `#listSheet` (expenses, money in or accounts) `index.html:209`, `#dataSheet` `index.html:183` and `#markSheet` `index.html:196`.
-- `state` `app.js:20`, with the Overview's choices (`ov`: pace open, ranges, series), the insight filter and the sensitivity; page titles `PAGES` `app.js:23`; `render()` `app.js:601`; `use(text)` loads a book `app.js:46`.
-- Sections by page: Overview `app.js:57`, Explore `app.js:240`, Insights `app.js:452`, Settings `app.js:496`, Ask `app.js:519`, Add `app.js:554`.
-- Overview: a month stepper (`index.html:49`, `stepMonth` `app.js:112`) sets the as-of date; tiles are buttons (`tile` `app.js:66`): doors into Explore, the pace panel (`paceView` `app.js:119`, `index.html:55`), or switches for the money in and net worth charts (`flowView` `app.js:159`, `worthView` `app.js:177`); range chips 6M, 12M, All on each chart.
-- Accounts open in `#accountSheet` (`index.html:217`, `openAccount` `app.js:213`): balance by month and every entry with the balance after it. `showList` (`app.js:441`) fills `#listSheet` with expenses, money in, or accounts at a month end.
+- Bottom tabs (four: Overview, Insights, Explore, Ask) `index.html:176`. Add has no tab: it opens from the data sheet's "Add expenses for Recorder" button `index.html:189`, which `openDataSheet` hides until a backup is open and labels with the drafts waiting `app.js:656`; sheets `#listSheet` (expenses, money in or accounts) `index.html:209`, `#dataSheet` `index.html:183` and `#markSheet` `index.html:196`.
+- `state` `app.js:21`, with the Overview's choices (`ov`: pace open, ranges, series), the insight filter and the sensitivity; page titles `PAGES` `app.js:24`; `render()` `app.js:627`; `use(text)` loads a book `app.js:50`.
+- Sections by page: Overview `app.js:61`, Explore `app.js:255`, Insights `app.js:467`, Settings `app.js:510`, Ask `app.js:533`, Add `app.js:568`.
+- Overview: a month stepper (`index.html:49`, `stepMonth` `app.js:126`) sets the as-of date; tiles are buttons (`tile` `app.js:70`): doors into Explore, the pace panel (`paceView` `app.js:134`, `index.html:55`), or switches for the money in and net worth charts (`flowView` `app.js:174`, `worthView` `app.js:192`); range chips 6M, 12M, All on each chart.
+- Since v10 the page moves: `go` changes page, keeps each page's scroll and eases it in (`app.js:618`); tapping the open tab scrolls to the top; `segmented` slides a thumb (`app.js:80`); the pace panel unfolds (`togglePace` `app.js:121`); sheets, title and pressed states are set up once (`app.js:711`).
+- Accounts open in `#accountSheet` (`index.html:217`, `openAccount` `app.js:228`): balance by month and every entry with the balance after it. `showList` (`app.js:456`) fills `#listSheet` with expenses, money in, or accounts at a month end.
 
 ## Connected to
 

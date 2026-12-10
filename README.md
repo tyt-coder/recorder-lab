@@ -28,7 +28,11 @@ the made-up sample data first.
   Investments), and every **account**: tap one for its balance month by month and every entry with the
   balance after it. Balances follow Recorder's own rules, so they match its Accounts tab.
 - **Every chart** reads out a point as you touch or drag across it; tap the same point again, or the
-  button in the readout, to open what is behind it. "Table" shows the numbers as rows.
+  button in the readout, to open what is behind it. "Table" shows the numbers as rows. Charts move to
+  their new shape when you change the range, the series or the month.
+- **It moves like an iPhone app**: sheets slide up and can be dragged down to close, buttons and rows
+  respond as you press them, each tab keeps its place (tap the open tab to go to the top), and the
+  title shrinks as you scroll. With Reduce Motion on, movement becomes a short fade or nothing.
 - **Insights**: what changed, ranked by money a month: unusual expenses, categories rising or falling,
   price changes on regular bills, and a day of the week that costs much more. Then how spending is built:
   what is committed each month, and regular expenses not set up as recurring in Recorder. Each insight
@@ -105,7 +109,7 @@ The same harness could score an AI model on the same cases later, for a fair com
 against cost and privacy.
 
 ## Layout
-The page is `index.html`, `style.css` and `app.js`; the logic is in `lib/`, with tests in `tests/` and the
+The page is `index.html`, `style.css`, `app.js`, `chart.js` and `motion.js`; the logic is in `lib/`, with tests in `tests/` and the
 parser evaluation in `eval/`. What each part is, and what a change to it affects, is in the system map:
 start at [map/AGENTS.md](map/AGENTS.md). Agents start at [AGENTS.md](AGENTS.md).
 
